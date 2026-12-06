@@ -1,6 +1,6 @@
 # Inselleben
 
-Ein 3D-Inselspiel im Browser: Du wohnst mit Mama, Papa, fünf Geschwistern und vielen Tieren auf einer Insel. Es gibt ein Ferienhotel, einen Bauernhof mit eigenem Pferd, Garten und Feld, Reithalle und Reitturniere, Schule, Turnhalle, Boot, Bus, Traktor, Seehunde und ein großes Haus, in dem immer etwas los ist.
+Ein 3D-Inselspiel im Browser: Du wohnst mit Mama, Papa, fünf Geschwistern und vielen Tieren auf einer Insel. Es gibt das Hotel Silbermöwe, einen Bauernhof mit eigenem Pferd, Garten und Feld, Reithalle und Reitturniere, Grundschule und die Inselschule Nord auf der Schulinsel, Inselbahn und Inselbus, Krankenhaus, Turnhalle, Boot, Traktor, Seehunde, Besuch von Oma und Opa und ein großes Haus, in dem immer etwas los ist.
 
 ## Spielen
 

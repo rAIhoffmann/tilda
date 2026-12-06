@@ -128,7 +128,7 @@ if(!ALL||!Array.isArray(ALL.slots)){ALL={slots:[null,null,null]};try{const o=JSO
 function fresh(){const RI=SHOP.filter(i=>i.cat==='Mein Zimmer').map(i=>i.id);return{name:'',stars:5,coins:500,day:1,outfit:{top:0,bottom:0,shoes:1,hair:0,tail:1},pond:0,bucket:0,babies:[],done:{},tasks:[],cards:[],chats:{},
  horse:null,inv:{Leckerli:50},seeds:{Karotten:5,Salat:5,Kartoffeln:3},plots:{},built:[],own:RI.slice(),room:{wall:0,floor:0,bed:0,items:RI.slice()},collar:null,decke:null,trophies:[],
  reviews:[{n:'Familie Becker',s:5,t:'Super nettes Hotel, die Kinder der Familie helfen überall mit!'},{n:'Herr Petersen',s:4,t:'Tolles Frühstück, nur der Hahn kräht sehr früh.'},{n:'Frau Rossi',s:5,t:'Wir kommen nächstes Jahr wieder!'}],
- photos:[],lastDate:'',streak:0,gips:{},letters:[],once:{},v3:1}}
+ photos:[],lastDate:'',streak:0,gips:{},letters:[],once:{},v3:1,loud:true,sibs:[],mbaby:null,visit:null,lastBirth:0}}
 function norm(s){const d=fresh();for(const k in d){if(s[k]===undefined)s[k]=d[k];else if(d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k]))s[k]=Object.assign({},d[k],s[k])}return s}
 function save(){if(!S)return;ALL.slots[SLOT]=S;try{localStorage.setItem(KEY,JSON.stringify(ALL))}catch(e){try{S.photos=S.photos.slice(-2);localStorage.setItem(KEY,JSON.stringify(ALL))}catch(e2){}}}
 
@@ -144,7 +144,7 @@ const POOL=[
  {id:'saeen',t:'Im Garten oder auf dem Feld säen',w:'Garten hinterm Haus',g:[-22,-12]},
  {id:'giessen',t:'Die Pflanzen gießen',w:'Garten hinterm Haus',g:[-22,-12]},
  {id:'ernten',t:'Gemüse ernten',w:'Garten oder Feld',g:[-22,-12]},
- {id:'hotel',t:'Im Hotel helfen',w:'Ferienhotel',g:[-40,4.5]},
+ {id:'hotel',t:'Im Hotel helfen',w:'Hotel Silbermöwe',g:[-40,4.5]},
  {id:'lena',t:'Lena in der Reithalle helfen',w:'Reithalle',g:[45,-4.5]},
  {id:'reiten',t:'200 Meter ausreiten',w:'Stall',g:[25,-24.5]},
  {id:'tisch',t:'Den Tisch fürs Abendessen decken',w:'Küche im Haus',g:[-20,6]},
@@ -179,7 +179,7 @@ const BUILDS=[
  {id:'ponystall',n:'Ponystall mit Pony Krümel',p:20,x:24,z:-56,w:10,d:7,h:4.5,wall:'#c98d5a',roof:'#6d3b1f',info:'Ein Pony zum Reiten für dich und die Kleinen'}];
 const SKIN='#f1c7a5';
 const FRIENDS=['Emma','Ben','Sophie'];
-const CONTACTS=['Mama','Papa','Oma','Jonas','Lena','Mia','Paul','Lotta','Emma','Ben','Sophie','Frau Sommer','Dr. Berg'];
+const CONTACTS=['Geschwister-Gruppe','Mama','Papa','Oma','Opa','Jonas','Lena','Mia','Paul','Lotta','Emma','Ben','Sophie','Frau Sommer','Dr. Berg'];
 const BDAY={Paul:2,Jonas:4,Mama:6,Lotta:8,Lena:10,Papa:12,Mia:14,ich:16};
 
 /* ================= Ton ================= */
@@ -244,11 +244,11 @@ function building(x,z,w,d,h,wall,roof,name,lc,intId){const g=new THREE.Group();g
  return g}
 
 building(-20,0,16,12,8,'#f4e1c1','#b5523b','Unser Haus','#b5523b','house');
-building(-40,-3,16,11,10,'#ffffff','#2f6f9f','Ferienhotel Seestern','#2f6f9f','hotel');
-building(28,26,16,10,7,'#f2c14e','#8a3b2e','Schule','#8a3b2e','schule');
+building(-40,-3,16,11,10,'#ffffff','#2f6f9f','Hotel Silbermöwe','#2f6f9f','hotel');
+building(28,26,16,10,7,'#f2c14e','#8a3b2e','Grundschule','#8a3b2e','schule');
 building(52,38,14,12,8,'#d9e4ec','#4a6b82','Turnhalle','#4a6b82','turnhalle');
 building(0,40,9,7,5,'#ffffff','#3e9e6b','Tierarzt','#3e9e6b','tierarzt');
-building(14,46,9,7,5,'#ffffff','#e0453a','Arztpraxis','#e0453a','arzt');
+building(18,50,14,10,6,'#ffffff','#e0453a','Krankenhaus','#e0453a','arzt');bx(.5,1.6,.15,'#e0453a',18,4.7,55.1);bx(1.6,.5,.15,'#e0453a',18,4.7,55.1);
 building(-18,44,10,8,5,'#ffd8a8','#c0392b','Inselladen','#c0392b','laden');
 building(25,-31,16,9,6,'#a0522d','#5a2e1a','Stall','#5a2e1a','stall');
 building(8,-42,6,5,3.6,'#e9c58a','#8b4a2b','Hühnerstall','#8b4a2b','huehner');
@@ -293,9 +293,11 @@ flat(bx(20,.06,12,'#8b5e3c',-41,.08,-42.5));label('Feld','#3c9d4e',4.5).position
 // Bäume / Palmen
 function palm(x,z){const h=4+R()*2.5;const t=cy(.25,.35,h,'#a07850',x,h/2,z,null,7);t.rotation.z=(R()-.5)*.2;for(let i=0;i<6;i++){const l=bx(.5,.1,3,'#3f9a3c',x,h+.1,z);l.rotation.y=i/6*Math.PI*2;l.rotation.x=.35;l.translateZ(1.3)}}
 function tree(x,z){cy(.3,.4,2.2,'#7a5434',x,1.1,z,null,7);sp(1.8,pick(['#3f9a3c','#4caa45','#2f8040']),x,3.4,z)}
-const NOGO=[[-20,0],[-40,-3],[28,26],[52,38],[0,40],[14,46],[-18,44],[25,-31],[8,-42],[-6,-44],[45,-12],[-62,56],[-62,40],[54,-53],[69,-15],[-70,-22],[-8,-25],[-30,18],[-52,8],[-10,6],[0,100],[-22.5,-12],[-41,-42],[-4,17],[36,-24],[-72,-77],...BUILDS.map(b=>[b.x,b.z])];
+const NOGO=[[-20,0],[-40,-3],[28,26],[52,38],[0,40],[18,50],[-18,44],[25,-31],[8,-42],[-6,-44],[45,-12],[-62,56],[-62,40],[54,-53],[69,-15],[-70,-22],[-8,-25],[-30,18],[-52,8],[-10,6],[0,100],[-22.5,-12],[-41,-42],[-4,17],[36,-24],[-72,-77],...BUILDS.map(b=>[b.x,b.z])];
+const BPTS=[[-8,12],[8,22],[8,62],[16,84],[45,74],[80,36],[86,0],[84,-28],[76,-66],[30,-84],[3,-96],[3,-141],[-3,-141],[-3,-96],[-22,-60],[-55,-56],[-57,-20],[-60,20],[-36,32],[-8,26]];
+const nearRoad=(x,z)=>BPTS.some((a,i)=>{const b=BPTS[(i+1)%BPTS.length],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)));return Math.hypot(a[0]+dx*t-x,a[1]+dz*t-z)<5});
 for(let i=0,n=0;i<700&&n<80;i++){const a=R()*Math.PI*2,r=12+R()*96,x=Math.cos(a)*r,z=Math.sin(a)*r;
- if(NOGO.some(([px,pz])=>Math.hypot(px-x,pz-z)<15))continue;if(Math.abs(x)<4&&z>60)continue;r>92||R()<.3?palm(x,z):tree(x,z);n++}
+ if(NOGO.some(([px,pz])=>Math.hypot(px-x,pz-z)<15))continue;if(Math.abs(x)<4&&z>60)continue;if(r>89&&r<100)continue;if(nearRoad(x,z))continue;r>92||R()<.3?palm(x,z):tree(x,z);n++}
 for(let i=0;i<7;i++){const a=1.05+i*.13,x=Math.cos(a)*104,z=Math.sin(a)*104;cy(.06,.06,2.6,'#ffffff',x,1.3,z,null,6);mesh(new THREE.ConeGeometry(1.8,.8,10),pick(['#ff6b4a','#22a6b3','#f5c542']),x,2.7,z);bx(1,.04,2,pick(['#e84393','#22a6b3','#ffffff']),x+1.6,.05,z)}
 
 /* ================= Figuren ================= */
@@ -353,7 +355,7 @@ npc('Mia',LOOK.Mia,-6,21,2);npc('Paul',LOOK.Paul,1,21,3.5);npc('Lotta',LOOK.Lott
 npc('Emma',LOOK.Emma,-10,24,2,'#6c5ce7');npc('Ben',LOOK.Ben,8,92,3,'#e17055');npc('Sophie',LOOK.Sophie,-14,50,0,'#00a8a8');
 npc('Frau Sommer',{shirt:'#273c75',pants:'#d8c9a3',shoes:'#2d1b12',hair:'#b5472a',tail:1,s:1.05},-55,30,0,'#8b4a2b');
 const tourists=[];
-const TLINES=['Was für eine schöne Insel!','Das Hotel Seestern hat das beste Frühstück!','Ich glaube, ich hab einen Sonnenbrand…','Gibt es hier echte Pferde? Toll!','Das Wasser ist herrlich warm!','Wir bleiben zwei Wochen hier.','Kannst du ein Foto von uns machen? Danke schön!','Wo kann man hier Eis kaufen?','Ich hab einen Seehund gesehen!','Im Hofladen gibt es leckere Erdbeeren!'];
+const TLINES=['Was für eine schöne Insel!','Das Hotel Silbermöwe hat das beste Frühstück!','Ich glaube, ich hab einen Sonnenbrand…','Gibt es hier echte Pferde? Toll!','Das Wasser ist herrlich warm!','Wir bleiben zwei Wochen hier.','Kannst du ein Foto von uns machen? Danke schön!','Wo kann man hier Eis kaufen?','Ich hab einen Seehund gesehen!','Im Hofladen gibt es leckere Erdbeeren!'];
 for(let i=0;i<16;i++){const a=R()*Math.PI*2,r=103+R()*5;const p=person({shirt:pick(['#ff6b4a','#22a6b3','#f5c542','#e84393','#ffffff','#00b894','#6c5ce7']),pants:pick(['#3b5b92','#f6dca0','#2d3436','#d8c9a3']),hair:pick(HAIR).c,tail:R()<.5,s:.9+R()*.2});
  p.position.set(Math.cos(a)*r,.05,Math.sin(a)*r);p.userData.a=a;p.userData.r=r;p.userData.v=(R()<.5?-1:1)*(.02+R()*.03);p.userData.say=pick(TLINES);tourists.push(p)}
 for(let i=0;i<4;i++){const p=person({shirt:pick(['#ff6b4a','#22a6b3','#f5c542']),pants:'#f6dca0',hair:pick(HAIR).c,s:1});p.position.set(-55+i*2.2,.3,11.5);p.rotation.y=Math.PI;p.userData.say=pick(TLINES);p.userData.still=1;tourists.push(p)}
@@ -430,7 +432,7 @@ const F={
  board:(g,c='#2f5d50',w=2.5)=>{bx(w,1.4,.08,c,0,1.6,0,g);bx(w+.2,.1,.15,'#8b6b4a',0,.85,.05,g);for(let i=0;i<4;i++)bx(.45,.32,.02,pick(['#ffffff','#fff6a8','#f8c8dc']),-w/2+.45+i*(w-.6)/3,1.65,.05,g)},
  poster:(g,c='#8b5a2b')=>{bx(1,1.3,.04,'#ffffff',0,1.75,0,g);bx(.7,.6,.05,c,0,1.75,.01,g)},
  mat:(g,c='#3d7fd1',w=2,d=4)=>{bx(w,.15,d,c,0,.08,0,g)},
- rings:(g)=>{for(const sx of[-.4,.4]){cy(.02,.02,1.6,'#555',sx,2.1,0,g,4);mesh(new THREE.TorusGeometry(.18,.04,6,14),'#d9b27a',sx,1.3,0,g)}},
+ rings:(g)=>{for(const sx of[-.4,.4]){cy(.02,.02,1.6,'#555',sx,4.4,0,g,4);mesh(new THREE.TorusGeometry(.18,.04,6,14),'#d9b27a',sx,3.6,0,g)}},
  bar:(g)=>{for(const sx of[-1,1])cy(.06,.06,1.3,'#555',sx*1.5,.65,0,g,6);cy(.05,.05,3.1,'#d9b27a',0,1.3,0,g,6).rotation.z=Math.PI/2},
  bench:(g,c='#b08155',w=2.5)=>{bx(w,.1,.5,c,0,.45,0,g);bx(.1,.45,.4,c,-w/2+.2,.22,0,g);bx(.1,.45,.4,c,w/2-.2,.22,0,g)},
  crib:(g,c='#f8a5c2')=>{bx(1.2,.3,1.8,'#ffffff',0,.5,0,g);bx(1.1,.1,1.7,c,0,.7,0,g);for(let i=-3;i<=3;i++){cy(.03,.03,.7,'#ffffff',.6,.85,i*.27,g,4);cy(.03,.03,.7,'#ffffff',-.6,.85,i*.27,g,4)}},
@@ -454,6 +456,9 @@ const F={
  piano:(g)=>{bx(2,1.2,.7,'#1d2a33',0,.6,0,g);bx(1.8,.06,.25,'#ffffff',0,1.05,.4,g)},
  shoes:(g)=>{bx(1.4,.5,.4,'#8b6b4a',0,.25,0,g);for(let i=0;i<4;i++)bx(.25,.15,.4,pick(['#e0453a','#ffffff','#2d1b12','#f1c40f']),-.5+i*.33,.58,0,g)},
  tent:(g)=>{const t=mesh(new THREE.ConeGeometry(1.4,2.2,4),'#ff7f50',0,1.1,0,g);t.rotation.y=Math.PI/4;bx(.8,1,.05,'#ffd9cc',0,.5,1,g)},
+ belt:(g)=>{bx(1.2,1,10.6,'#9aa0a6',0,.5,0,g);bx(1.02,.06,10.4,'#2d3436',0,1.03,0,g);for(let i=0;i<6;i++)cy(.08,.08,1.1,'#d0d3d6',0,1,-5+i*2,g,6).rotation.z=Math.PI/2},
+ tramp:(g)=>{cy(1.4,1.4,.12,'#2d3436',0,.62,0,g,20);cy(1.5,1.5,.1,'#2f6f9f',0,.56,0,g,20);for(let i=0;i<4;i++){const a=i/4*Math.PI*2;cy(.06,.06,.6,'#555',Math.cos(a)*1.3,.3,Math.sin(a)*1.3,g,5)}},
+ beam:(g)=>{bx(4,.2,.25,'#d9b27a',0,.9,0,g);for(const sx of[-1.6,1.6])bx(.15,.8,.6,'#555',sx,.4,0,g)},
  balloon:(g,c)=>{cy(.01,.01,2,'#ffffff',0,1,0,g,3);sp(.35,c,0,2.2,0,g)}};
 
 function stallBoxes(I,names){for(let i=0;i<=6;i++)wl(I,-12+i*4,-7,-12+i*4,-1.5,[],'#8b6b4a',1.6);wl(I,-12,-1.5,12,-1.5,[],'#8b6b4a',1.2)}
@@ -496,19 +501,19 @@ defInt('house','Unser Haus',48,40,'#d8b98c','#f3e9dc',I=>{
  buildMyRoom()});
 ispot('house',-22.8,-1.8,1.6,'Schlafen gehen',()=>sleep());ispot('house',-16,-4.3,1.5,'Kleiderschrank',()=>wardrobe());ispot('house',-19.5,-.5,1.5,'Mein Zimmer gestalten',()=>roomDesign());
 ispot('house',11.5,0,2,'Spielzimmer: Spielen',()=>kidsPlay());ispot('house',13,10.6,2.2,()=>dinnerOn?'Zum Essen hinsetzen':S.once.dinner?'Esstisch':'Tisch decken',()=>dinnerStart());
-ispot('house',-6.5,17,1.8,'Postkarten-Wand',()=>cards());
+ispot('house',-6.5,17,1.8,'Postkarten-Wand',()=>cards());ispot('house',5.9,-11.6,2,()=>'Baby '+(S.sibs||[]).join(' & '),()=>babyCare(),()=>(S.sibs||[]).length>0);
 ispot('house',19.5,2.4,1.5,'Zähne putzen',()=>{tone(700,.1);tone(760,.1,'sine',.1,.15);toast('Schrubb, schrubb – blitzblank!')});
 
-defInt('hotel','Ferienhotel Seestern',30,22,'#e8e2d0','#ffffff',I=>{
+defInt('hotel','Hotel Silbermöwe',30,22,'#e8e2d0','#ffffff',I=>{
  rf(I,-15,-3,15,11,'#e8d8b8');for(let i=0;i<4;i++)rf(I,-15+i*7.5,-11,-7.5+i*7.5,-3,['#f0e6ff','#e6f5ff','#fff0e6','#eaffea'][i],'Zimmer '+(101+i));
  wl(I,-15,-3,15,-3,[-11.25,-3.75,3.75,11.25]);for(const x of [-7.5,0,7.5])wl(I,x,-11,x,-3);
  fp(I,'counter',-10,5,0,'#2f6f9f',4);fp(I,'board',-14.75,5,Math.PI/2,'#2f6f9f',2.6);fp(I,'plant',-14,10);fp(I,'sofa',-9,10,Math.PI,'#22a6b3');fp(I,'suitcase',-3,8.5,0);
- for(const [x,z] of [[4,1],[9,1],[6.5,6]]){fp(I,'table',x,z,0,'#ffffff',1.6,1.2);fp(I,'chair',x,z-1,0);fp(I,'chair',x,z+1,Math.PI)}
- fp(I,'counter',14,6,-Math.PI/2,'#ffffff',4.5);for(let i=0;i<4;i++)fp(I,'tub',14,4.5+i,0,pick(['#f5c542','#e0453a','#ffffff','#8b5a2b']));
+ for(const [x,z] of [[3,0],[8,0],[3,5.5],[8,5.5]]){fp(I,'table',x,z,0,'#ffffff',1.6,1.2);fp(I,'chair',x,z-1,0);fp(I,'chair',x,z+1,Math.PI)}
+ fp(I,'belt',13,3.8,0);ip(I,'Köchin Rosa',{shirt:'#ffffff',pants:'#2d3436',hair:'#b5472a',tail:1,s:1},14.3,7.5,-Math.PI/2);
  for(let i=0;i<4;i++){const x=-11.25+i*7.5;fp(I,'bed',x-1.5,-8.5,0,['#a29bfe','#5dade2','#ff7f50','#7bd389'][i]);fp(I,'wardrobe',x+2.2,-10.3,0);fp(I,'rug',x,-6,0,'#ffffff',2.4,1.5)}
  ip(I,'Frau Klein',{shirt:'#2f6f9f',pants:'#2d3436',hair:'#3a2a20',tail:1,s:1},-12,3.8,0);ip(I,'Kellner Tom',{shirt:'#ffffff',pants:'#1d2a33',hair:'#6b4226',s:1.05},12,8.6,-1);
- for(const [x,z,r] of [[4,0,0],[9,2,Math.PI],[6.5,5,0],[6.5,7,Math.PI]])ip(I,'',{shirt:pick(['#ff6b4a','#22a6b3','#f5c542','#e84393']),pants:'#2d3436',hair:pick(HAIR).c,s:1},x,z,r,true,false)});
-ispot('hotel',-10,6.8,2.2,'Rezeption: Mit Mama reden',()=>hotel());ispot('hotel',-13.4,5,1.8,'Hotelbewertungen lesen',()=>reviews());ispot('hotel',12.5,6,2,'Frühstück servieren',()=>breakfast());
+ I.guests=[];[['Herr Schmidt',3,-1,0,0],['Frau Yilmaz',3,1,Math.PI,0],['Oma Ilse',8,-1,0,0],['Tim',8,1,Math.PI,1],['Herr Dubois',3,4.5,0,0],['Lea',3,6.5,Math.PI,1],['Frau Andersen',8,4.5,0,0]].forEach(([n,x,z,r,kid])=>{const p=ip(I,n,{shirt:pick(['#ff6b4a','#22a6b3','#f5c542','#e84393','#6c5ce7']),pants:'#2d3436',hair:pick(HAIR).c,tail:R()<.5,s:kid?.66:1},x,z,r,true);I.guests.push({o:p,name:n,kid:!!kid,x:I.ox+x,z:I.oz+z,tx:I.ox+x,tz:I.oz+z+(r?-.55:.55)})})});
+ispot('hotel',-10,6.8,2.2,'Rezeption: Mit Mama reden',()=>hotel());ispot('hotel',-13.4,5,1.8,'Hotelbewertungen lesen',()=>reviews());ispot('hotel',12,-1.4,1.9,()=>SERVE?(SERVE.phase==='ready'?'Teller nehmen: '+SERVE.q[SERVE.i].d[0]:SERVE.phase==='carry'?'Bring den Teller zum Gast!':'Der Teller kommt gleich…'):'Frühstück servieren (Laufband)',()=>{if(!SERVE)serveStart();else if(SERVE.phase==='ready')serveTake();else toast('Gleich kommt der Teller…')});
 ispot('hotel',-3,7.3,1.6,'Koffer tragen',()=>bags());for(let i=0;i<4;i++)ispot('hotel',-11.25+i*7.5,-5,2,'Zimmer '+(101+i)+': Betten machen',()=>beds());
 
 defInt('stall','Stall',26,14,'#b8a07a','#a0522d',I=>{
@@ -523,28 +528,29 @@ ispot('stall',10,-.4,1.9,'Box ausmisten',()=>muck());ispot('stall',7.5,3.2,1.6,'
 defInt('huehner','Hühnerstall',10,8,'#e3c690','#e9c58a',I=>{for(let i=0;i<4;i++)fp(I,'nest',-3.6+i*2.4,-3.2,0);for(let i=0;i<4;i++){const h=chicken(I.ox-3+i*2,I.oz+R()*2-1);I.ppl.push(h)}});
 ispot('huehner',0,-1.6,2.6,'Eier einsammeln',()=>eggs());
 
-defInt('schule','Schule',20,14,'#c9b8a0','#fff6d8',I=>{fp(I,'board',0,-6.8,0,'#2f5d50',5);fp(I,'desk',-6,-4.5,0,'#b08155');
+defInt('schule','Grundschule',20,14,'#c9b8a0','#fff6d8',I=>{fp(I,'board',0,-6.8,0,'#2f5d50',5);fp(I,'desk',-6,-4.5,0,'#b08155');
  for(let r=0;r<3;r++)for(let c=0;c<4;c++){const x=-5.25+c*3.5,z=-1+r*2.6;fp(I,'table',x,z,0,'#d9b27a',1.4,.8);fp(I,'chair',x,z+.7,Math.PI);
   if(!(r===2&&c===1))ip(I,'',{shirt:pick(['#ff6b4a','#22a6b3','#f5c542','#e84393','#00b894']),pants:'#3b5b92',hair:pick(HAIR).c,tail:R()<.5,s:.85},x,z+.75,Math.PI,true,false)}
  ip(I,'Herr Kraus',{shirt:'#8e44ad',pants:'#2d3436',hair:'#9aa0a6',s:1.08},-3,-5.5,0)});
 ispot('schule',-1.75,5.8,1.6,'Auf den freien Platz setzen',()=>school());ispot('schule',-3,-4.2,1.8,'Mit Herrn Kraus reden',()=>say('Herr Kraus','Du darfst jederzeit zum Unterricht kommen – musst aber nicht. Der freie Platz hinten ist deiner!'));
 
-defInt('turnhalle','Turnhalle',26,18,'#e0b97a','#d9e4ec',I=>{fp(I,'mat',-6,-2,0,'#3d7fd1',2.4,6);fp(I,'mat',0,-2,0,'#e84393',2.4,6);fp(I,'rings',6,-4,0);fp(I,'bar',6,2,0);fp(I,'bench',-10,6,0);fp(I,'bench',-10,3,0);
- ip(I,'Trainerin Anna',{shirt:'#e84393',pants:'#222',hair:'#1e1e1e',tail:1,s:1},-3,3,Math.PI)});
-ispot('turnhalle',-3,4.6,2,'Turntraining bei Anna',()=>gym());
+defInt('turnhalle','Turnhalle',26,18,'#e0b97a','#d9e4ec',I=>{fp(I,'tramp',10,6,0);fp(I,'beam',0,6,0);fp(I,'mat',-6,-2,0,'#3d7fd1',2.4,6);fp(I,'mat',0,-2,0,'#e84393',2.4,6);fp(I,'rings',6,-4,0);fp(I,'bar',6,2,0);fp(I,'bench',-10,6,0);fp(I,'bench',-10,3,0);
+ ip(I,'Trainerin Jule',{shirt:'#e84393',pants:'#222',hair:'#1e1e1e',tail:1,s:1},-3,3,Math.PI)});
+ispot('turnhalle',-3,4.6,2,'Turntraining bei Jule',()=>gym());
+[['Auf der Matte: Rolle','rolle',-6,-3.5],['Auf der Matte: Rad','rad',-6,0.5],['Auf der Matte: Salto','salto',0,-3.5],['Auf der Matte: Spagat','spagat',0,0.5],['An die Ringe','ringe',6,-4],['An den Barren','barren',6,2],['Aufs Trampolin','tramp',10,6],['Auf den Schwebebalken','balken',0,6]].forEach(([l,k,x,z])=>ispot('turnhalle',k==='balken'?-2:x,z,1.5,l,()=>trick(k,x,z)));
 
 defInt('tierarzt','Tierarzt',12,10,'#e6f5ef','#ffffff',I=>{fp(I,'vtable',0,-2,0);fp(I,'shelf',-4,-4.5,0,'#ffffff');fp(I,'plant',5,4);ip(I,'Dr. Berg',{shirt:'#ffffff',pants:'#3e9e6b',hair:'#1e1e1e',s:1.05},0,-3.6,0)});
 ispot('tierarzt',0,-.3,2.2,'Zu Dr. Berg',()=>vet());
-defInt('arzt','Arztpraxis',12,10,'#eef4fb','#ffffff',I=>{fp(I,'bed',-3,-2.5,0,'#bfe7f5');fp(I,'desk',2.5,-3.5,0);fp(I,'shelf',4,3.5,Math.PI,'#ffffff');ip(I,'Dr. Weiß',{shirt:'#ffffff',pants:'#2f6f9f',hair:'#b5472a',tail:1,s:1.02},1,-2,0)});
-ispot('arzt',1,-.3,2.2,'Zu Dr. Weiß',()=>doctor());
+defInt('arzt','Krankenhaus',24,16,'#eef4fb','#ffffff',I=>{rf(I,-12,-8,2,8,'#e6f5ef','Notaufnahme');rf(I,2,-8,12,8,'#f3f6fb','Patientenzimmer');wl(I,2,-8,2,8,[2]);fp(I,'bed',-6,-4.5,0,'#bfe7f5');fp(I,'bed',-9.5,-4.5,0,'#bfe7f5');fp(I,'desk',-2,-6.8,0);fp(I,'shelf',-6,7,Math.PI,'#ffffff');for(const x of [5,8,11])fp(I,'bed',x,-4.5,0,'#ffffff');fp(I,'plant',11,7);ip(I,'Dr. Weiß',{shirt:'#ffffff',pants:'#2f6f9f',hair:'#b5472a',tail:1,s:1.02},-3,-2,0);ip(I,'Schwester Ute',{shirt:'#7fd3d8',pants:'#ffffff',hair:'#3a2a20',tail:1,s:1},7,1.5,Math.PI)});
+ispot('arzt',-3,-.3,2.2,'Zu Dr. Weiß',()=>doctor());ispot('arzt',8,-1.6,2,'Mama besuchen',()=>visitMama(),()=>!!S.mbaby);
 defInt('laden','Inselladen',14,10,'#e8e2d0','#ffd8a8',I=>{for(let i=0;i<3;i++)fp(I,'shelf',-4.5+i*3,-4.4,0);fp(I,'counter',3.5,1,Math.PI/2,'#c0392b',3);fp(I,'crate',-5,1,0,'#e0453a');fp(I,'crate',-5,3,0,'#f5c542');
  ip(I,'Herr Ole',{shirt:'#c0392b',pants:'#2d3436',hair:'#dfe6e9',s:1.05},5.2,1,-Math.PI/2)});
 ispot('laden',2.3,1,2,'Einkaufen bei Herrn Ole',()=>shop());
-defInt('hofladen','Hofladen',12,9,'#d8b98c','#f0d9b5',I=>{['#ff8c1a','#7bd389','#c9a37a','#e0453a','#ff7f1a','#f5c542'].forEach((c,i)=>fp(I,'crate',-4+(i%3)*2.2,-3.2+Math.floor(i/3)*1.6,0,c));fp(I,'counter',3,2,0,'#3c9d4e',2.5);ip(I,'Oma',LOOK.Oma,3,.8,0)});
+defInt('hofladen','Hofladen',12,9,'#d8b98c','#f0d9b5',I=>{['#ff8c1a','#7bd389','#c9a37a','#e0453a','#ff7f1a','#f5c542'].forEach((c,i)=>fp(I,'crate',-4+(i%3)*2.2,-3.2+Math.floor(i/3)*1.6,0,c));fp(I,'counter',3,2,0,'#3c9d4e',2.5);ip(I,'Frau Gerda',LOOK.Oma,3,.8,0)});
 ispot('hofladen',3,3.2,2,'Kasse: Verkaufen',()=>hofladen());
 defInt('reithalle','Reithalle',32,22,'#e3c690','#c98d5a',I=>{wl(I,-14,-9,14,-9,[],'#ffffff',1);for(const x of[-6,6]){fp(I,'bar',x,-2,0)}
  const p1=quad(Object.assign(HORSE('#e8d5a8'),{s:.75}));p1.position.set(I.ox-8,0,I.oz+1);p1.rotation.y=1.2;const p2=quad(Object.assign(HORSE('#ffffff'),{s:.75}));p2.position.set(I.ox+9,0,I.oz-4);p2.rotation.y=-2;I.ppl.push(p1,p2);
- ip(I,'Anna',{shirt:'#ff7f50',pants:'#d8c9a3',hair:'#6b4226',tail:1,s:.6},-6,3,0,false);ip(I,'Max',{shirt:'#22a6b3',pants:'#3b5b92',hair:'#e8c872',s:.62},8,-1,0,false)});
+ });
 ispot('reithalle',0,5.6,2.2,'Zu Lena (Reitlehrerin)',()=>reithalle());
 defInt('verein','Reitverein',14,8,'#d8b98c','#c98d5a',I=>{fp(I,'shelf',-4,-3.3,0,'#8b6b4a');for(let i=0;i<5;i++)fp(I,'trophy',-4.8+i*.5,-3.3,0,pick(['#f5c542','#c0c0c0','#cd7f32']));fp(I,'table',2.5,-1,0,'#ffffff',2,1);
  ip(I,'Frau Hahn',{shirt:'#2e8b57',pants:'#d8c9a3',hair:'#3a2a20',tail:1,s:1},2.5,-2.4,0)});
@@ -604,11 +610,11 @@ setInterval(()=>{PLOTS.forEach(updPlot)},1000);
 let followers=[],gassi=null,sitter=null,rideDist=0,onWeide=false;
 function follow(o,extra){if(!followers.includes(o))followers.push(o);o.userData.f=Object.assign({gap:2.6,sp:9},extra||{})}
 function unfollow(o){followers=followers.filter(f=>f!==o)}
-function updFollow(dt){let lx=P.x,lz=P.z;for(const f of followers.slice()){const p=f.position,dx=lx-p.x,dz=lz-p.z,d=Math.hypot(dx,dz),g=f.userData.f.gap;
+function updFollow(dt){let lx=P.x,lz=P.z;for(const f of followers.slice()){if(f.userData.inBoat){lx=f.position.x;lz=f.position.z;continue}const p=f.position,dx=lx-p.x,dz=lz-p.z,d=Math.hypot(dx,dz),g=f.userData.f.gap;
   if(d>35){p.x=lx-2;p.z=lz-2}
   if(d>g&&dt>0){const s=Math.min(d-g,f.userData.f.sp*dt*(d>7?1.8:1));p.x+=dx/d*s;p.z+=dz/d*s;f.rotation.y=Math.atan2(dx,dz);f.userData.ph+=dt*10;const a=Math.sin(f.userData.ph)*.5;f.userData.legs.length>2?legSwing(f,a):f.userData.arms?swing(f,a):0}
   else{f.userData.legs.length>2?legSwing(f,0):f.userData.arms?swing(f,0):0}
-  if(f.userData.arms)p.y=.1;fixLab(f);if(f.userData.lab&&!f.userData.arms)fixA(f);
+  if(f.userData.arms){const rr=Math.hypot(p.x,p.z);if(!P.in&&rr>110.5&&!(Math.abs(p.x)<1.5&&p.z>94)&&!onSchool(p.x,p.z)){p.y=-1.1;const tt=performance.now()/1000;f.userData.arms[0].rotation.x=-tt*4;f.userData.arms[1].rotation.x=-tt*4+Math.PI}else p.y=.1}fixLab(f);if(f.userData.lab&&!f.userData.arms)fixA(f);
   f.userData.f.check&&f.userData.f.check(f);lx=p.x;lz=p.z}}
 const inWeide=o=>o.position.x>WEIDE.x1+1&&o.position.x<WEIDE.x2-1&&o.position.z>WEIDE.z1+1&&o.position.z<WEIDE.z2-1;
 function goHome(o){if(o.userData.ai)return release(o);unfollow(o);o.position.set(o.userData.home[0],o.userData.arms?.1:0,o.userData.home[1]);if(o.userData.arms){swing(o,0);o.rotation.x=0}else legSwing(o,0);fixLab(o);if(!o.userData.arms)fixA(o)}
@@ -663,17 +669,17 @@ const jend=e=>{if(e.pointerId!==joy.id)return;joy.id=null;joy.x=joy.y=0;K.style.
 let camYaw=Math.PI,moving=0,riding=null,snap=true,breath=0,swimHint=false;
 const SPD={walk:8,swim:5,ride:15,bus:22,boat:15,tractor:13},TURN={walk:2.6,swim:2.2,ride:2.3,bus:1.5,boat:1.3,tractor:1.6};
 function allowed(x,z){if(P.in){const I=INT[P.in];return Math.abs(x-I.ox)<I.w/2-.5&&Math.abs(z-I.oz)<I.d/2-.5}
- const r=Math.hypot(x,z),m=P.mode;if(m==='boat')return r>114&&r<240;if(m==='bus'||m==='tractor')return r<99;if(m==='swim')return r<175;
- return r<112||(m==='walk'&&Math.abs(x)<1.5&&z>94&&z<119)}
+ const r=Math.hypot(x,z),m=P.mode;if(m==='boat')return r>114&&r<240&&Math.hypot(x,z+152)>32&&!onBridge(x,z);if(m==='bus'||m==='tractor')return r<99;if(m==='swim')return r<175&&Math.hypot(x,z+152)>28&&!onBridge(x,z);
+ return (r<112&&!(onBridge(x,z)&&z<-104))||onSchool(x,z)||(m==='walk'&&Math.abs(x)<1.5&&z>94&&z<119)}
 function push(){if(P.mode==='boat'||P.mode==='swim')return;const pad=P.mode==='bus'||P.mode==='tractor'?2:.7;for(const c of (P.in?INT[P.in].col:colliders)){const dx=P.x-c.x,dz=P.z-c.z,ox=c.hw+pad-Math.abs(dx),oz=c.hd+pad-Math.abs(dz);if(ox>0&&oz>0){if(ox<oz)P.x+=Math.sign(dx||1)*ox;else P.z+=Math.sign(dz||1)*oz}}}
-function move(dt){if(P.sit||P.hide){moving=0;return}let f=(keys.arrowup||keys.w?1:0)-(keys.arrowdown||keys.s?1:0)-joy.y,tr=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0)+joy.x;
+function move(dt){if(P.sit||P.hide||P.trick||P.mode==='line'){moving=0;return}let f=(keys.arrowup||keys.w?1:0)-(keys.arrowdown||keys.s?1:0)-joy.y,tr=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0)+joy.x;
  f=Math.max(-1,Math.min(1,f));tr=Math.max(-1,Math.min(1,tr));if(Math.abs(f)<.12)f=0;if(Math.abs(tr)<.12)tr=0;
  P.rot-=tr*TURN[P.mode]*dt*((P.mode==='bus'||P.mode==='tractor')&&f<0?-1:1);
- const sp=SPD[P.mode]*(P.in?.75:1)*f*(f<0?.6:1),nx=P.x+Math.sin(P.rot)*sp*dt,nz=P.z+Math.cos(P.rot)*sp*dt,ox=P.x,oz=P.z;
+ const sp=SPD[P.mode]*(P.in?.75:1)*(P.hurt&&P.mode==='walk'?.5:1)*f*(f<0?.6:1),nx=P.x+Math.sin(P.rot)*sp*dt,nz=P.z+Math.cos(P.rot)*sp*dt,ox=P.x,oz=P.z;
  if(allowed(nx,nz)){P.x=nx;P.z=nz}else if(allowed(nx,P.z))P.x=nx;else if(allowed(P.x,nz))P.z=nz;
  push();moving=Math.abs(f);const dd=Math.hypot(P.x-ox,P.z-oz);
  if(!P.in){const r=Math.hypot(P.x,P.z);
-  if(P.mode==='walk'&&r>110.5&&!(Math.abs(P.x)<1.5&&P.z>94)){P.mode='swim';followers.slice().forEach(f=>{if(f.userData.arms){}});if(!swimHint){swimHint=true;toast('Du schwimmst! Weiter draußen kannst du tauchen.')}}
+  if(P.mode==='walk'&&r>110.5&&!(Math.abs(P.x)<1.5&&P.z>94)&&!onSchool(P.x,P.z)&&!onBridge(P.x,P.z)){P.mode='swim';followers.slice().forEach(f=>{if(f.userData.arms){}});if(!swimHint){swimHint=true;toast('Du schwimmst! Weiter draußen kannst du tauchen.')}}
   else if(P.mode==='swim'&&r<110){P.mode='walk';P.dive=false;pill()}}
  if(gassi){gassi.d+=dd;pill(`Gassi mit Bello: ${Math.min(150,Math.round(gassi.d))} / 150 m`);if(gassi.d>=150){goHome(dog);gassi=null;pill();taskDone('hund');toast('Bello ist glücklich und legt sich in seine Hütte.')}}
  if(P.mode==='ride'){rideDist+=dd;if(rideDist>=200)taskDone('reiten')}
@@ -681,7 +687,7 @@ function move(dt){if(P.sit||P.hide){moving=0;return}let f=(keys.arrowup||keys.w?
   for(const t of treasures){if(!t.taken&&Math.hypot(t.x-P.x,t.z-P.z)<2.4){t.taken=true;scene.remove(t.m);gotTreasure(t.n)}}}}
 function gotTreasure(n){ding();taskDone('tauchen');if(n==='Flaschenpost'){const L=pick(['Hallo! Ich bin Kapitän Hein. Wer das findet, hat einen Wunsch frei!','Liebe Grüße von der Nachbarinsel! – Mira, 9 Jahre','Die Schatzkarte ist… nass geworden. Mist!','Wenn du das liest: Füttere die Seehunde nicht mit Pommes!','Ich wünsche mir ein Pony. Vielleicht klappt’s ja! – Finn']);S.letters.push(L);save();toast('Flaschenpost! „'+L+'“')}
  else{addInv(n);toast(`Du hast gefunden: ${n}!`)}}
-function posePlayer(){const ph=(player.userData.ph+=moving*0.18);const u=player.userData;player.rotation.x=0;
+function posePlayer(){const ph=(player.userData.ph+=moving*0.18);const u=player.userData;if(P.trick){poseTrick();return}player.rotation.x=0;player.rotation.z=0;u.arms.forEach(a=>a.rotation.z=0);
  if(P.mode==='walk'&&(P.sit||P.hide)){player.position.set(P.x,P.sit?-.28:-.35,P.z);player.rotation.y=P.rot;u.legs.forEach(l=>l.rotation.set(-1.45,0,0));u.arms.forEach(a=>a.rotation.x=-.4)}
  else if(P.mode==='walk'){player.visible=true;const steg=!P.in&&Math.abs(P.x)<1.5&&P.z>94;player.position.set(P.x,steg?.6:.1,P.z);player.rotation.y=P.rot;swing(player,Math.sin(ph)*.6*Math.min(1,moving));u.legs.forEach(l=>l.rotation.z=0)}
  else if(P.mode==='swim'){player.visible=true;const r=Math.hypot(P.x,P.z);const t=performance.now()/1000;
@@ -689,9 +695,10 @@ function posePlayer(){const ph=(player.userData.ph+=moving*0.18);const u=player.
   player.rotation.y=P.rot;u.arms[0].rotation.x=-t*4;u.arms[1].rotation.x=-t*4+Math.PI;u.legs[0].rotation.x=Math.sin(t*9)*.3;u.legs[1].rotation.x=-Math.sin(t*9)*.3}
  else if(P.mode==='ride'){riding.position.set(P.x,0,P.z);riding.rotation.y=P.rot;legSwing(riding,Math.sin(ph*1.3)*.5*moving);const hy=(riding.userData.H+.85)*riding.scale.x;
   player.position.set(P.x,hy-.9*.9+Math.abs(Math.sin(ph*1.3))*.12*moving,P.z);player.rotation.y=P.rot;u.legs[0].rotation.set(-.4,0,.55);u.legs[1].rotation.set(-.4,0,-.55);u.arms.forEach(a=>a.rotation.x=-.8);fixA(riding)}
+ else if(P.mode==='line'){player.visible=false}
  else if(P.mode==='bus'){player.visible=false;bus.position.set(P.x,0,P.z);bus.rotation.y=P.rot}
  else if(P.mode==='tractor'){player.visible=false;tractor.position.set(P.x,0,P.z);tractor.rotation.y=P.rot}
- else if(P.mode==='boat'){const b=Math.sin(performance.now()/500)*.12;boat.position.set(P.x,b,P.z);boat.rotation.y=P.rot;boat.rotation.z=Math.sin(performance.now()/700)*.04;player.visible=true;player.position.set(P.x-Math.sin(P.rot)*1.6,.15+b,P.z-Math.cos(P.rot)*1.6);player.rotation.y=P.rot;swing(player,0)}}
+ else if(P.mode==='boat'){const b=Math.sin(performance.now()/500)*.12;boat.position.set(P.x,b,P.z);boat.rotation.y=P.rot;boat.rotation.z=Math.sin(performance.now()/700)*.04;player.visible=true;player.position.set(P.x-Math.sin(P.rot)*1.6,.15+b,P.z-Math.cos(P.rot)*1.6);player.rotation.y=P.rot;swing(player,0);if(sitter&&fam[sitter.n].userData.inBoat){const o=fam[sitter.n];o.position.set(P.x+Math.sin(P.rot)*.9,.25+b,P.z+Math.cos(P.rot)*.9);o.rotation.y=P.rot;swing(o,0);fixLab(o)}}}
 
 /* ================= Aktionen ================= */
 const near=(x,z,r)=>Math.hypot(P.x-x,P.z-z)<r;
@@ -699,7 +706,7 @@ spot(-10,8.5,3.5,'Mit Bello Gassi gehen',()=>{gassi={d:0};follow(dog,{gap:2,sp:1
 spot(-10,8.5,3.5,'Bello streicheln',()=>{tone(523,.1);if(S.inv.Leckerli){S.inv.Leckerli--;save();toast('Bello schnappt sich ein Leckerli und wedelt wie verrückt!');return}toast(S.collar?'Bello wedelt – sein Halsband steht ihm super!':'Bello wedelt mit dem Schwanz. Im Inselladen gibt es Halsbänder!')},()=>!gassi&&S.done.hund);
 spot(-8,-25,8,()=>S.bucket?'Fische in den Teich setzen':'Fische im Teich anschauen',()=>{if(!S.bucket){toast(S.pond?`${S.pond} Fische schwimmen im Teich.`:'Noch keine Fische. Fang welche mit dem Boot!');return}const n=S.bucket;for(let i=0;i<n;i++)addPondFish();S.pond+=n;S.bucket=0;save();star(1,`${n} Fische schwimmen jetzt im Teich`);taskDone('teich')});
 spot(-55,31.6,2.6,'Reitstunde bei Frau Sommer',()=>lesson('Frau Sommer'));
-spot(0,116,4,'Ins Boot steigen',()=>{P.mode='boat';P.x=boat.position.x;P.z=boat.position.z;P.rot=boat.rotation.y;toast('Leinen los! Fahr aufs Meer und angle.')},()=>P.mode==='walk');
+spot(0,116,4,'Ins Boot steigen',()=>{if(sitter)fam[sitter.n].userData.inBoat=true;P.mode='boat';P.x=boat.position.x;P.z=boat.position.z;P.rot=boat.rotation.y;toast('Leinen los! Fahr aufs Meer und angle.')},()=>P.mode==='walk');
 for(const p of PLOTS)if(!p.in)spot(p.x,p.z,1.9,()=>plotLabel(p),()=>plotAct(p));
 for(const p of PLOTS)if(p.in)ispot(p.in,p.lx,p.lz,1.9,()=>plotLabel(p),()=>plotAct(p));
 for(const b of BUILDS)spot(b.x,b.z+b.d/2+1.4,3,()=>`Bauplatz: ${b.n} (${b.p}★)`,()=>buildMenu(b.id),()=>!S.built.includes(b.id));
@@ -716,7 +723,9 @@ function current(){
  if(P.mode==='boat')return Math.hypot(P.x-BOATHOME[0],P.z-BOATHOME[1])<9?{l:'Anlegen und aussteigen',a:boatOut}:null;
  if(P.mode==='ride')return near(25,-24,7)?{l:`${riding.userData.name} in den Stall bringen`,a:rideOut}:(riding.userData.pony&&near(24,-50,6)?{l:'Krümel zurückbringen',a:rideOut}:null);
  if(P.mode==='swim')return null;
- if(P.sit)return null;
+ if(P.sit||P.trick||P.mode==='line')return null;
+ if(bell){const d=P.in==='house'?hw(0,17):(P.in?null:HOUSEDOOR);if(d&&Math.hypot(P.x-d[0],P.z-d[1])<3.6)return{l:'Haustür öffnen ('+bell.who.join(' und ')+')',a:openDoor}}
+ if(SERVE&&SERVE.phase==='carry'&&P.in==='hotel'){for(const g of INT.hotel.guests){if(g.done)continue;if(Math.hypot(P.x-g.x,P.z-g.z)<2)return{l:`„Ist das ${g.kid?'deins':'Ihres'}, ${g.name}?“`,a:()=>serveAsk(g)}}}
  if(HS&&HS.mode==='seek'&&P.in==='house'){for(const e of HS.h){if(e.f)continue;const o=fam[e.n];if(Math.hypot(P.x-o.position.x,P.z-o.position.z)<1.9)return{l:`Gefunden: ${e.n}!`,a:()=>hsFound(e)}}}
  if(HS&&HS.mode==='hide'){if(HS.phase!=='choose')return null;for(const h of HIDES){const p=hw(h.x,h.z);if(Math.hypot(P.x-p[0],P.z-p[1])<1.7)return{l:'Hier verstecken: '+h.n,a:()=>hsChoose(h)}}}
  if(EM&&EM.o&&!P.in&&EM.stage===0&&Math.hypot(P.x-EM.o.position.x,P.z-EM.o.position.z)<3.5)return{l:EM.act,a:()=>emAct()};
@@ -737,17 +746,19 @@ function updAct(){const c=current();cur=c;const b=$('#act');b.hidden=!c;const lt
  if(P.mode==='boat'&&r>120)l2='Angeln';if(P.mode==='bus')l2='In den Urlaub fahren';
  if(P.mode==='swim')l2=P.dive?'Auftauchen':(r>116?'Tauchen':null);
  if(HS&&HS.mode==='seek')l2='Aufgeben';
+ if(!l2&&P.mode==='walk'&&sitter&&!HS)l2='Mit '+sitter.n+' reden';if(!l2&&P.mode==='walk'&&guest)l2='Mit '+guest.n+' spielen';
  if(P.mode==='tractor'){if(!hay.loaded&&!hay.taken&&near(-70,-22,13))l2='Heu aufladen';else if(hay.loaded&&near(25,-24,10))l2='Heu abladen'}
  b2.hidden=!l2;if(l2&&b2.textContent!==l2)b2.textContent=l2}
 $('#act').onclick=()=>{if(cur&&MOD.hidden)cur.a()};
 $('#act2').onclick=()=>{if(!MOD.hidden)return;const t=$('#act2').textContent;
  if(t==='Aufgeben'){if(HS)hsGiveUp();return}
+ if(sitter&&t==='Mit '+sitter.n+' reden'){sitterAsk();return}if(guest&&t==='Mit '+guest.n+' spielen'){friendTalk(guest.n);return}
  if(t==='Angeln')fish();else if(t==='In den Urlaub fahren')holiday();else if(t==='Tauchen'){P.dive=true;breath=25;tone(300,.4,'sine',.08)}else if(t==='Auftauchen'){P.dive=false;pill()}
  else if(t==='Heu aufladen'){hay.loaded=true;bales.forEach(b=>b.visible=false);tBales.forEach(b=>b.visible=true);ding();toast('Die Heuballen sind aufgeladen. Fahr zum Stall!');setGoal({x:25,z:-22,l:'Heu zum Stall bringen'})}
  else if(t==='Heu abladen'){hay.loaded=false;hay.taken=true;tBales.forEach(b=>b.visible=false);taskDone('heu');setGoal(null);toast('Das Heu ist im Stall. Die Pferde freuen sich!')}};
 function vehIn(k){P.mode=k;const o=k==='bus'?bus:tractor;P.x=o.position.x;P.z=o.position.z;P.rot=o.rotation.y;followers.forEach(f=>f.visible=false);toast(k==='bus'?'Brumm! Du fährst den Familien-Bus.':'Tuck-tuck! Auf zur Heuwiese.')}
 function vehOut(){const o=P.mode==='bus'?bus:tractor;P.mode='walk';const a=P.rot+Math.PI/2;P.x=o.position.x+Math.sin(a)*2.8;P.z=o.position.z+Math.cos(a)*2.8;followers.forEach(f=>{f.visible=true;f.position.set(P.x-1,0,P.z-1)})}
-function boatOut(){boat.position.set(BOATHOME[0],0,BOATHOME[1]);boat.rotation.set(0,0,0);P.mode='walk';P.x=0;P.z=114;P.rot=Math.PI;if(S.bucket)toast(`Du hast ${S.bucket} Fische im Eimer. Bring sie zum Teich!`)}
+function boatOut(){if(sitter&&fam[sitter.n].userData.inBoat){const o=fam[sitter.n];o.userData.inBoat=false;o.position.set(1,.6,112)}boat.position.set(BOATHOME[0],0,BOATHOME[1]);boat.rotation.set(0,0,0);P.mode='walk';P.x=0;P.z=114;P.rot=Math.PI;if(S.bucket)toast(`Du hast ${S.bucket} Fische im Eimer. Bring sie zum Teich!`)}
 function startRide(h){if(sitter||followers.length){toast('Bring erst alle zurück, die dir folgen.');return}if(P.in)leave();riding=h;P.mode='ride';P.x=h.position.x;P.z=h.position.z;P.rot=h.rotation.y;rideDist=0;snap=true;toast('Du sitzt auf '+h.userData.name+'. Ab geht’s!')}
 function rideOut(){const h=riding;P.mode='walk';h.position.set(h.userData.home[0],0,h.userData.home[1]);h.rotation.y=.3;legSwing(h,0);fixA(h);riding=null;P.x=h.userData.pony?24:25;P.z=h.userData.pony?-50:-23;const u=player.userData;u.arms.forEach(a=>a.rotation.x=0);u.legs.forEach(l=>l.rotation.set(0,0,0));toast('Schöner Ausritt!')}
 
@@ -775,7 +786,7 @@ function cards(){openM('Postkarten-Wand',(S.cards.length?S.cards.slice().reverse
 const OMA=['Liebe/r NAME, hier bei mir in den Bergen liegt schon Schnee! Gib Bello ein Leckerli von mir. Deine Oma','Hallo NAME! Ich habe einen Kuchen gebacken und denke an euch alle. Bis bald! Oma','Liebe/r NAME, wie geht es deinem Pferd? Ich bin so stolz auf dich! Kuss, Oma','Hallo mein Schatz! Bald besuche ich euch auf der Insel. Oma'];
 function sleep(){openM('Gute Nacht',`<p class="emo">🌙</p><p>Du kuschelst dich in dein Bett und schläfst tief und fest…</p><div class="bar"><i id="zz"></i></div>`);
  setTimeout(()=>{const z=$('#zz');if(z)z.style.width='100%'},50);setTimeout(()=>{if(!MOD.hidden)closeM();morning()},1900)}
-function morning(){S.day++;dayT=0;if(dinnerOn){endDinner()}if(HS){HS=null;pill();P.hide=null;player.visible=true;hideMarks.forEach(l=>scene.remove(l));hideMarks.length=0}quest=null;newTasks();hay={loaded:false,taken:false};bales.forEach(b=>b.visible=true);onWeide=false;donkeys.forEach(goHome);spawnTreasure();S.once={};
+function morning(){S.day++;dayT=0;if(bell){bell.who.forEach(n=>{const o=fam[n];o.userData.busy=null;if(n==='Oma'||n==='Opa')grandHide(n);else if(o.userData.ai)release(o);else goHome(o)});bell=null}if(guest){goHome(fam[guest.n]);guest=null}visitor=null;P.hurt=P.hurt||false;if(dinnerOn){endDinner()}if(HS){HS=null;pill();P.hide=null;player.visible=true;hideMarks.forEach(l=>scene.remove(l));hideMarks.length=0}quest=null;newTasks();hay={loaded:false,taken:false};bales.forEach(b=>b.visible=true);onWeide=false;donkeys.forEach(goHome);spawnTreasure();S.once={};
  for(const k in S.gips)if(S.gips[k]<=S.day){delete S.gips[k]}applyGips();save();hud();
  const sur=[];let wake=null;const bd=Object.entries(BDAY).find(([n,d])=>S.day%18===d);
  if(bd){if(bd[0]==='ich'){sur.push('<p class="emo">🎂🎁🎉</p><div class="say"><b>Alle zusammen:</b> Happy Birthday, '+esc(S.name)+'! Heute ist DEIN Geburtstag!</div><p>Du bekommst 30 Münzen, und auf deinem Bett liegt ein Geschenk!</p>');S.coins+=30;const it=SHOP.find(i=>i.cat==='Mein Zimmer'&&!S.own.includes(i.id));if(it){S.own.push(it.id);S.room.items.push(it.id);sur.push(`<p class="done">Geschenk: ${it.n} – steht schon in deinem Zimmer!</p>`)}}
@@ -788,9 +799,12 @@ function morning(){S.day++;dayT=0;if(dinnerOn){endDinner()}if(HS){HS=null;pill()
  else if(r<.78)sur.push('<div class="say"><b>Bello</b> schleckt dir übers Gesicht. Igitt – aber süß!</div>');
  else if(r<.9){const it=SHOP.find(i=>i.cat==='Mein Zimmer'&&!S.own.includes(i.id));if(it){S.own.push(it.id);S.room.items.push(it.id);sur.push(`<div class="say"><b>Überraschung!</b> Lena hat dir etwas geschenkt: ${it.n}. Es steht schon in deinem Zimmer.</div>`)}else sur.push('<div class="say"><b>Paul</b> zeigt dir stolz einen Regenwurm.</div>')}
  else{sur.push('<div class="say"><b>Papa</b> ruft von unten: Im Stall ist etwas passiert!</div>');setTimeout(newBaby,3000)}
+ if(S.mbaby&&S.day>S.mbaby.day){const nm=S.mbaby.name||pick(['Ben','Ella','Fritzi','Leo','Mila']);(S.sibs=S.sibs||[]).push(nm);S.mbaby=null;release(fam.Mama);sur.unshift(`<p class="emo">👶</p><div class="say"><b>Mama</b> ist mit Baby <b>${esc(nm)}</b> nach Hause gekommen! Das Bettchen steht im Schlafzimmer von Mama und Papa.</div>`);setTimeout(buildBabies,400)}
+ if(S.visit&&S.day>S.visit.until){grandLeave();sur.push('<div class="say">Oma und Opa sind heute früh abgereist. Sie lassen dich ganz lieb grüßen!</div>')}else if(S.visit)sur.push('<div class="say"><b>Oma</b> hat Frühstück gemacht: Pfannkuchen für alle!</div>');
+ if(!bd&&!S.mbaby&&R()<.6){const L=shuf(['Jonas','Lena','Mia','Paul','Lotta']).slice(0,2+Math.floor(R()*2));S.once.wake={list:L,done:[]};sur.unshift(`<div class="say"><b>Mama</b> weckt dich: Guten Morgen, Schatz! Hier ist meine Liste – bitte weck <b>${L.join(', ')}</b>. Für jedes Kind, das du weckst, bekommst du 5 Münzen!</div>`);wake='Mama'}
  save();buildMyRoom();
  openM(`Guten Morgen! Tag ${S.day}`,sur.join('')+`<h3>Deine Aufgaben heute</h3>`+S.tasks.map(id=>`<p>○ ${POOL.find(p=>p.id===id).t}</p>`).join('')+`<button class="big" id="ok" style="width:100%">Aufstehen!</button>`);$('#ok').onclick=closeM;
- if(P.in!=='house'){if(P.in)leave();P.x=-20;P.z=6;enter('house')}const I=INT.house;P.x=I.ox-21;P.z=I.oz-1.2;P.rot=Math.PI;snap=true;scatter();if(wake){const o=fam[wake];release(o);o.position.set(I.ox-19.5,.1,I.oz+1);o.rotation.y=Math.PI*.8;o.userData.ai.at='me';o.userData.ai.steps=[{wait:9}]}}
+ if(P.in!=='house'){if(P.in)leave();P.x=-20;P.z=6;enter('house')}const I=INT.house;P.x=I.ox-21;P.z=I.oz-1.2;P.rot=Math.PI;snap=true;scatter();if(wake){const o=fam[wake];release(o);o.position.set(I.ox-19.5,.1,I.oz+1);o.rotation.y=Math.PI*.8;o.userData.ai.at='me';o.userData.ai.steps=[{wait:9}]}if(S.once.wake){S.once.wake.list.forEach(putToBed);pill('Wecken: 0/'+S.once.wake.list.length)}}
 
 /* Gespräche, Streit, Aufpassen, Spielen */
 const STREIT=[
@@ -800,10 +814,11 @@ const STREIT=[
  {w:'Lena',s:'Du warst so laut, ich wollte lernen!',o:[['Okay, ich mach die Musik leiser.',1],['Dann geh doch woanders hin!',0],['Ich nehm Kopfhörer, okay?',1]]},
  {w:'Jonas',s:'Wer hat meine Chips aufgegessen?!',o:[['Das war ich… ich kauf dir neue.',1],['Keine Ahnung, vielleicht Bello?',0],['Wir teilen meine Erdbeeren, okay?',1]]}];
 function streit(w){const s=pick(STREIT.filter(x=>!w||x.w===w));
- const draw=opts=>{openM('Streit mit '+s.w,`<div class="say"><b>${s.w}:</b> ${s.s}</div><p>Was sagst du?</p><div class="grid">${opts.map((o,i)=>`<button data-i="${i}">${o[0]}</button>`).join('')}</div>`);
+ const draw=opts=>{openM('Streit mit '+s.w,`<div class="say"><b>${s.w}:</b> ${s.s}</div><p>Was sagst du?</p><div class="grid">${opts.map((o,i)=>`<button data-i="${i}">${o[0]}</button>`).join('')}<button id="weg" class="big">Nicht antworten – einfach weggehen</button></div>`);
+  $('#weg').onclick=()=>{closeM();toast('Du drehst dich um und gehst einfach weg.')};
   MB.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const o=opts[+b.dataset.i];
    if(o[1]){MB.innerHTML=`<div class="say"><b>${s.w}:</b> ${pick(['Okay. Danke dir.','Na gut, passt schon.','Deal! Alles wieder gut.'])}</div><p>Ihr habt euch wieder vertragen.</p>`;okBtn('Weiter');star(1,'Streit geklärt')}
-   else{oops();MB.innerHTML=`<div class="say"><b>${s.w}:</b> ${pick(['Pff! Dann red ich nicht mehr mit dir.','Du bist echt gemein!','Ich sag’s Mama!'])}</div><p>Jetzt seid ihr beide sauer. Willst du es noch mal versuchen?</p><div class="row"><button class="big" id="again">Noch mal versuchen</button><button id="later">Später</button></div>`;
+   else{oops();MB.innerHTML=`<div class="say"><b>${s.w}:</b> ${pick(['Pff! Dann red ich nicht mehr mit dir.','Du bist echt gemein!','Ich sag’s Mama!'])}</div><p>Jetzt seid ihr beide sauer. Willst du es noch mal versuchen?</p><div class="row"><button class="big" id="again">Noch mal versuchen</button><button id="later">Einfach weglaufen</button></div>`;
     $('#again').onclick=()=>draw(s.o.filter(x=>x[1]));$('#later').onclick=closeM}})};draw(shuf(s.o))}
 function bdayGift(n){if(S.bday!==n||S.once.bdg)return false;if(!S.inv.Geschenk){say(n,'Heute ist mein Geburtstag! 🎂 Hast du an mich gedacht? Im Inselladen gibt es Geschenke…','Oh! Ich hol eins.');return true}
  S.inv.Geschenk--;S.once.bdg=1;save();playSong(2);setTimeout(stopSong,6000);say(n,'Ein Geschenk für mich?! Danke, danke! Du bist die/der Beste! 🎁','Happy Birthday!');star(3,'Geburtstagsgeschenk');return true}
@@ -815,8 +830,8 @@ function talk(n){if(bdayGift(n))return;if(n==='Lena'&&areaOf(fam.Lena)==='reitha
   Lena:pick(['Komm doch nachher in die Reithalle, du kannst mir helfen!','Ich hab ein neues Pferde-Poster!','Wenn du willst, gebe ich dir eine Reitstunde.'])}[n];
  say(n,L)}
 function little(n){if(bdayGift(n))return;if(sitter){if(sitter.n===n)toast(`${n}: Ich bin doch schon bei dir!`);else toast(`Du passt schon auf ${sitter.n} auf.`);return}
- openM(n,`<div class="say"><b>${n}:</b> ${pick(['Spielst du mit mir?','Darf ich mit dir mitkommen?','Mir ist langweilig!'])}</div><p>Willst du auf ${n} aufpassen? Du musst nicht – nur wenn du möchtest.</p><div class="row"><button class="big" id="ja">Ja, komm mit!</button><button id="sp">Hier spielen</button><button id="nein">Heute nicht</button></div>`);
- $('#ja').onclick=()=>{closeM();sitter={n,t:0};follow(fam[n],{gap:2.2,sp:9});toast(`${n} kommt mit dir. Pass gut auf!`)};$('#sp').onclick=()=>kidsPlay(n);
+ openM(n,`<div class="say"><b>${n}:</b> ${pick(['Spielst du mit mir?','Darf ich mit dir mitkommen?','Mir ist langweilig!'])}</div><p>Willst du auf ${n} aufpassen? Du musst nicht – nur wenn du möchtest.</p><div class="row"><button class="big" id="ja">Ja, komm mit!</button><button id="sp">Hier spielen</button><button id="sw2">Schwimmen gehen</button><button id="bt2">Boot fahren</button><button id="nein">Heute nicht</button></div>`);
+ $('#ja').onclick=()=>{closeM();startSitter(n,true)};$('#sw2').onclick=()=>{closeM();startSitter(n,false);SACT[3][1](n)};$('#bt2').onclick=()=>{closeM();startSitter(n,false);SACT[4][1](n)};$('#sp').onclick=()=>kidsPlay(n);
  $('#nein').onclick=()=>{closeM();toast(`${n}: Okay, dann spiel ich mit ${n==='Paul'?'Mia':'Paul'}.`)}}
 function endSitter(){goHome(fam[sitter.n]);incoming('Mama',`Danke, dass du auf ${sitter.n} aufgepasst hast! Ich hab ${sitter.n} wieder abgeholt.`);star(2);taskDone('kleine');sitter=null}
 function kidsPlay(n){n=n||pick(['Mia','Paul','Lotta']);const ih=P.in==='house';openM('Spielen mit '+n,`<div class="say"><b>${n}:</b> Juhu! Was spielen wir?</div><div class="grid">${ih?'<button id="g4" class="big">Verstecken im ganzen Haus – ich suche</button><button id="g5" class="big">Verstecken – ich verstecke mich</button>':'<button id="g2">Verstecken (Rätsel)</button>'}<button id="g1">Memory</button>${S.built.includes('ponystall')?'<button id="g3">Auf Krümel reiten lassen</button>':''}</div>${ih?'':'<p><small>Drinnen im Haus könnt ihr richtig Verstecken spielen!</small></p>'}`);
@@ -906,17 +921,17 @@ function plotAct(p){const ps=plotState(p);
  else{const C=ps.C;addInv(C.n,C.y);delete S.plots[p.id];save();updPlot(p);ding();taskDone('ernten');toast(`Geerntet: ${C.y} × ${C.n}! Verkaufen kannst du im Hofladen.`)}}
 
 /* ================= Tierarzt & Arzt ================= */
-function vet(){const f=followers.find(o=>o.userData.baby);if(!f){say('Dr. Berg','Hallo! Wenn ein Tierbaby geboren wird, bring es zu mir zur Untersuchung.');return}
+function vet(){if(EM&&EM.type==='pet'&&followers.includes(EM.o))return vetPet();const f=followers.find(o=>o.userData.baby);if(!f){say('Dr. Berg','Hallo! Wenn ein Tierbaby geboren wird, bring es zu mir zur Untersuchung.');return}
  const b=f.userData.baby;const steps=[['Abhören','Stethoskop'],['Fieber messen','Thermometer'],['Impfen','Spritze'],['Belohnung geben','Leckerli']];let k=0;
  const draw=(msg)=>{MB.innerHTML=`<div class="say"><b>Dr. Berg:</b> ${msg||`Hallo ${esc(b.name)}! Gib mir bitte das Werkzeug zum <b>${steps[k][0]}</b>.`}</div><div class="grid">${shuf(steps.map(s=>s[1])).map(t=>`<button data-t="${t}">${t}</button>`).join('')}</div>`;
   MB.querySelectorAll('[data-t]').forEach(x=>x.onclick=()=>{if(x.dataset.t===steps[k][1]){k++;ding();if(k===steps.length){b.checked=true;save();goHome(f);setGoal(null);
    MB.innerHTML=`<div class="say"><b>Dr. Berg:</b> ${esc(b.name)} ist kerngesund! Ich bringe es zurück zum Hof.</div>`;okBtn('Danke!');star(2,'Tierbaby untersucht')}else draw()}else{oops();draw('Hmm, das brauchen wir später. Was brauchen wir zum <b>'+steps[k][0]+'</b>?')}})};
  openM('Beim Tierarzt','');draw()}
-function doctor(){if(!(EM&&EM.type==='arm'&&EM.stage===1&&followers.includes(EM.o))){say('Dr. Weiß','Hallo! Hier werden Menschen wieder gesund. Wenn sich mal jemand verletzt, bring ihn zu mir.');return}
- const n=EM.who;const st=['Röntgen','Gips anlegen','Tapferkeits-Sticker'];let k=0;
- const draw=()=>{MB.innerHTML=`<div class="say"><b>Dr. Weiß:</b> ${k===0?`Oh, ${n}, das sieht nach einem gebrochenen Arm aus. Was machen wir zuerst?`:'Und jetzt?'}</div><div class="grid">${shuf(st).map(s=>`<button data-s="${s}">${s}</button>`).join('')}</div>`;
-  MB.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{if(b.dataset.s===st[k]){k++;ding();if(k===3){S.gips[n]=S.day+2;applyGips();goHome(EM.o);endEM();MB.innerHTML=`<p class="emo">🩹</p><div class="say"><b>${n}:</b> Guck mal, ich hab einen Gips! Du darfst als Erste/r drauf malen!</div>`;okBtn();star(3,'Super geholfen')}else draw()}else{oops();toast('Dr. Weiß: Erst '+st[k]+'.')}})};
- openM('Arztpraxis','');draw()}
+function doctor(){if(P.hurt)return treatMe();if(!(EM&&EM.type==='arm'&&((EM.stage===1&&followers.includes(EM.o))||EM.stage===2))){say('Dr. Weiß','Hallo! Hier im Krankenhaus werden alle wieder gesund. Wenn sich jemand verletzt, bring ihn schnell her – oder ruf den Krankenwagen!');return}
+ const n=EM.who,hk=EM.kind==='horse';const st=hk?['Untersuchen','Verband anlegen','Tapferkeits-Sticker']:['Röntgen','Gips anlegen','Tapferkeits-Sticker'];let k=0;
+ const draw=()=>{MB.innerHTML=`<div class="say"><b>Dr. Weiß:</b> ${k===0?(hk?`Oh, ${n}, vom Pferd gefallen? Lass mal sehen. Was machen wir zuerst?`:`Oh, ${n}, das sieht nach einem gebrochenen Arm aus. Was machen wir zuerst?`):'Und jetzt?'}</div><div class="grid">${shuf(st).map(s=>`<button data-s="${s}">${s}</button>`).join('')}</div>`;
+  MB.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{if(b.dataset.s===st[k]){k++;ding();if(k===3){if(!hk){S.gips[n]=S.day+2;applyGips()}goHome(EM.o);endEM();MB.innerHTML=`<p class="emo">🩹</p><div class="say"><b>${n}:</b> ${hk?'Nur ein dicker blauer Fleck! Morgen reite ich wieder!':'Guck mal, ich hab einen Gips! Du darfst als Erste/r drauf malen!'}</div>`;okBtn();star(3,'Super geholfen')}else draw()}else{oops();toast('Dr. Weiß: Erst '+st[k]+'.')}})};
+ openM('Krankenhaus','');draw()}
 function applyGips(){for(const n of ['Mia','Paul','Jonas','Lotta'])if(fam[n])fam[n].userData.gips.visible=!!S.gips[n]}
 
 /* ================= Hotel ================= */
@@ -924,8 +939,8 @@ const GUESTS=['Familie Schmidt','Herr Yilmaz','Frau Andersen','Familie Becker','
 const REV={5:['Perfekter Urlaub! Die Kinder der Familie sind so hilfsbereit.','Bestes Frühstück der ganzen Insel!','Wunderschöne Zimmer und Pferde zum Streicheln. 5 Sterne!','Wir kommen bestimmt wieder!'],4:['Sehr schön, nur der Hahn war etwas laut.','Tolles Hotel, das Frühstück hat kurz gedauert.','Gemütlich und freundlich!'],3:['Ganz okay, aber mein Kaffee war ein Kakao.','Nett, aber der Koffer kam ins falsche Zimmer.']};
 function addReview(s){s=Math.max(3,Math.min(5,s));S.reviews.push({n:pick(GUESTS),s,t:pick(REV[s])});if(S.reviews.length>40)S.reviews.shift();save();toast(`Neue Hotelbewertung: ${'★'.repeat(s)}`)}
 function reviews(){const r=S.reviews;const avg=(r.reduce((a,x)=>a+x.s,0)/r.length);openM('Hotelbewertungen',`<p class="emo" style="color:#f5a623">${'★'.repeat(Math.round(avg))}</p><p style="text-align:center"><b>${avg.toFixed(1)} von 5 Sternen</b> · ${r.length} Bewertungen</p>`+r.slice().reverse().slice(0,15).map(x=>`<div class="say"><b>${esc(x.n)}</b> <span style="color:#f5a623">${'★'.repeat(x.s)}${'☆'.repeat(5-x.s)}</span><br>${esc(x.t)}</div>`).join(''))}
-function hotel(){const sp=areaOf(fam.Mama)==='hotel'?'Mama':'Frau Klein';openM('Ferienhotel Seestern',`<div class="say"><b>${sp}:</b> Schön, dass du hilfst! Was möchtest du machen?</div><div class="grid"><button data-j="f">Frühstück servieren</button><button data-j="b">Betten machen</button><button data-j="k">Koffer tragen</button><button data-j="r">Bewertungen lesen</button></div>`);
- MB.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>({f:breakfast,b:()=>beds(),k:bags,r:reviews})[b.dataset.j]())}
+function hotel(){const sp=areaOf(fam.Mama)==='hotel'?'Mama':'Frau Klein';openM('Hotel Silbermöwe',`<div class="say"><b>${sp}:</b> Schön, dass du hilfst! Was möchtest du machen?</div><div class="grid"><button data-j="f">Frühstück servieren</button><button data-j="b">Betten machen</button><button data-j="k">Koffer tragen</button><button data-j="r">Bewertungen lesen</button></div>`);
+ MB.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>({f:()=>P.in==='hotel'?serveStart():breakfast(),b:()=>beds(),k:bags,r:reviews})[b.dataset.j]())}
 const FOOD=[['🥐','Croissant'],['🥚','Ei'],['☕','Kaffee'],['🍫','Kakao'],['🧃','Saft'],['🍞','Brötchen'],['🍓','Erdbeeren'],['🧀','Käse']];
 function breakfast(){let g=0,sel=[],err=0;const gn=()=>shuf(FOOD).slice(0,1+Math.floor(R()*2.5));let want=gn(),who=pick(GUESTS);
  const draw=()=>{MB.innerHTML=`<p>Gast ${g+1} von 5</p><div class="say"><b>${who}:</b> Ich hätte gern ${want.map(w=>w[1]).join(' und ')}, bitte!</div><div class="grid" style="grid-template-columns:repeat(4,1fr)">${FOOD.map((f,i)=>`<button class="tile ${sel.includes(i)?'sel':''}" data-i="${i}" title="${f[1]}">${f[0]}</button>`).join('')}</div><button class="big" id="sv" style="width:100%;margin-top:10px">Servieren</button>`;
@@ -946,7 +961,7 @@ function bags(){let n=0,err=0;const go=()=>{const name=pick(GUESTS),room=101+Mat
 /* ================= Schule, Turnen ================= */
 const EN=[['Pferd','horse'],['Hund','dog'],['Katze','cat'],['Ei','egg'],['Boot','boat'],['Schule','school'],['Insel','island'],['Esel','donkey'],['Huhn','chicken'],['Fisch','fish'],['Schwester','sister'],['Bruder','brother'],['Meer','sea'],['Haus','house'],['Seehund','seal'],['Garten','garden']];
 const SACH=[['Wie heißt ein Pferdebaby?','Fohlen',['Kalb','Ferkel','Lamm']],['Was frisst ein Esel am liebsten?','Heu',['Fleisch','Schokolade','Fisch']],['Wie viele Beine hat ein Huhn?','2',['4','6','3']],['Wo legt ein Huhn seine Eier?','Ins Nest',['Ins Wasser','Auf den Baum','In die Hundehütte']],['Wie heißt ein Hundebaby?','Welpe',['Küken','Fohlen','Kitz']],['Was brauchen Pflanzen zum Wachsen?','Wasser und Licht',['Nur Schokolade','Musik','Sand']],['Womit striegelt man ein Pferd?','Striegel',['Kamm für Haare','Besen','Zahnbürste']],['Was ist eine Insel?','Land mit Wasser rundherum',['Ein großer See','Ein Berg','Ein Schiff']],['Wie nennt man ein Seehund-Baby?','Heuler',['Pinguin','Robbi','Welpe']]];
-function school(){openM('Klassenzimmer',`<p class="done">Du sitzt auf deinem Platz.</p><div class="say"><b>Herr Kraus:</b> Hallo ${esc(S.name)}! Du musst nicht kommen – aber schön, dass du da bist. Welches Fach?</div><div class="grid"><button data-u="m">Mathe</button><button data-u="e">Englisch</button><button data-u="s">Sachkunde</button><button data-u="x">Lieber gehen</button></div>`);
+function school(T){T=T||'Herr Kraus';openM('Klassenzimmer',`<p class="done">Du sitzt auf deinem Platz.</p><div class="say"><b>${T}:</b> Hallo ${esc(S.name)}! Du musst nicht kommen – aber schön, dass du da bist. Welches Fach?</div><div class="grid"><button data-u="m">Mathe</button><button data-u="e">Englisch</button><button data-u="s">Sachkunde</button><button data-u="x">Lieber gehen</button></div>`);
  MB.querySelectorAll('[data-u]').forEach(u=>u.onclick=()=>u.dataset.u==='x'?closeM():quiz(u.dataset.u))}
 function quiz(kind){let q=0,right=0;const mk=()=>{if(kind==='m'){const op=pick(['+','−','×']);let a,b,r;if(op==='+'){a=5+Math.floor(R()*40);b=3+Math.floor(R()*40);r=a+b}else if(op==='−'){a=20+Math.floor(R()*60);b=2+Math.floor(R()*(a-2));r=a-b}else{a=2+Math.floor(R()*9);b=2+Math.floor(R()*9);r=a*b}
   const s=new Set([r]);while(s.size<4)s.add(Math.max(0,r+Math.floor(R()*11)-5));return{q:`${a} ${op} ${b} = ?`,a:String(r),o:shuf([...s].map(String))}}
@@ -956,10 +971,10 @@ function quiz(kind){let q=0,right=0;const mk=()=>{if(kind==='m'){const op=pick([
   MB.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{if(b.dataset.o===t.a){right++;ding()}else{oops();toast('Richtig wäre: '+t.a)}q++;if(q<5)draw();else{MB.innerHTML=`<div class="say"><b>Herr Kraus:</b> ${right>=4?'Klasse gemacht!':right>=2?'Gut gemacht!':'Übung macht den Meister!'} Du hast ${right} von 5 richtig.</div>`;okBtn('Pause!');if(right)star(right>=4?2:1,'Schulstunde')}})};draw()}
 const MOVES=['Rolle','Rad','Handstand','Spagat','Brücke','Strecksprung'];
 function gym(){let round=1,seq=[],inp=[];
- const show=()=>{seq=Array.from({length:round+1},()=>pick(MOVES));inp=[];MB.innerHTML=`<div class="say"><b>Trainerin Anna:</b> Runde ${round} von 5. Schau genau hin und turn es nach!</div><div class="emo" id="sq" style="min-height:56px;font-size:30px"></div><div class="grid">${MOVES.map(m=>`<button data-m="${m}" disabled>${m}</button>`).join('')}</div>`;
+ const show=()=>{seq=Array.from({length:round+1},()=>pick(MOVES));inp=[];MB.innerHTML=`<div class="say"><b>Trainerin Jule:</b> Runde ${round} von 5. Schau genau hin und turn es nach!</div><div class="emo" id="sq" style="min-height:56px;font-size:30px"></div><div class="grid">${MOVES.map(m=>`<button data-m="${m}" disabled>${m}</button>`).join('')}</div>`;
   let i=0;const tick=()=>{const el=$('#sq');if(!el)return;if(i<seq.length){el.textContent=seq[i];tone(400+MOVES.indexOf(seq[i])*80,.25,'triangle');i++;setTimeout(()=>{if($('#sq'))$('#sq').textContent='';setTimeout(tick,200)},700)}else{el.textContent='Jetzt du!';MB.querySelectorAll('[data-m]').forEach(b=>{b.disabled=false;b.onclick=()=>press(b.dataset.m)})}};setTimeout(tick,600)};
- const press=m=>{inp.push(m);tone(400+MOVES.indexOf(m)*80,.15,'triangle');if(m!==seq[inp.length-1]){oops();MB.innerHTML=`<div class="say"><b>Trainerin Anna:</b> Fast! Richtig war: ${seq.join(', ')}.</div><div class="row"><button class="big" id="again">Nochmal</button><button id="ok">Training beenden</button></div>`;$('#again').onclick=show;$('#ok').onclick=closeM;return}
-  if(inp.length===seq.length){ding();round++;if(round>5){MB.innerHTML='<p class="emo">🤸</p><div class="say"><b>Trainerin Anna:</b> Wow! Eine perfekte Kür!</div>';okBtn('Danke!');star(3,'Turntraining');return}setTimeout(show,500)}};
+ const press=m=>{inp.push(m);tone(400+MOVES.indexOf(m)*80,.15,'triangle');if(m!==seq[inp.length-1]){oops();MB.innerHTML=`<div class="say"><b>Trainerin Jule:</b> Fast! Richtig war: ${seq.join(', ')}.</div><div class="row"><button class="big" id="again">Nochmal</button><button id="ok">Training beenden</button></div>`;$('#again').onclick=show;$('#ok').onclick=closeM;return}
+  if(inp.length===seq.length){ding();round++;if(round>5){MB.innerHTML='<p class="emo">🤸</p><div class="say"><b>Trainerin Jule:</b> Wow! Eine perfekte Kür!</div>';okBtn('Danke!');star(3,'Turntraining');return}setTimeout(show,500)}};
  openM('Turnen','');show()}
 
 /* ================= Reiten: Stunde, Lena, Turnier ================= */
@@ -1078,7 +1093,10 @@ function partyGo(){const n=party.who;if(!S.inv.Geschenk){say(n,'Juhu, du bist da
 let EM=null;const EMis=o=>EM&&EM.o===o;const EMwho=n=>EM&&EM.who===n;
 const FAR=[{n:'am Strand beim Hafen',x:14,z:100},{n:'beim Teich',x:-15,z:-31},{n:'auf der Heuwiese',x:-72,z:-16},{n:'hinter der Schule',x:30,z:18},{n:'beim Hotelpool',x:-58,z:14},{n:'auf unserem Reitplatz',x:76,z:-10},{n:'bei den Seehunden',x:-64,z:-74},{n:'hinter der Turnhalle',x:56,z:28},{n:'beim Reitverein',x:-70,z:28},{n:'am Oststrand',x:100,z:20}];
 const alertS=label('Hilfe!','#e0453a',3.4);alertS.visible=false;
-function emergency(type){if(EM||P.in)return;const k=type||pick(['arm','weg','tier','tier','seal']);
+function emergency(type){if(EM||P.in)return;const k=type||pick(['arm','horse','weg','tier','pet','pet','seal','self']);
+ if(k==='self'){hurtSelf();return}
+ if(k==='horse'){const who=pick(['Lena','Jonas','Mia','Anna','Max'].filter(n=>!blocked(fam[n])&&!fam[n].userData.busy&&!sitterIs(n)));if(!who)return;const o=fam[who];if(o.userData.ai)release(o);const pl=pick([{n:'auf unserem Reitplatz',x:66,z:-12},{n:'auf dem Platz vom Reitverein',x:-62,z:40}]);o.position.set(pl.x,.1,pl.z);sitPose(o);fixLab(o);EM={type:'arm',kind:'horse',who,o,stage:0,act:`${who} helfen!`,text:`${who} ist ${pl.n} vom Pferd gestürzt!`};incoming(who==='Lena'?'Papa':'Lena',`Hilfe! ${who} ist ${pl.n} vom Pferd gefallen! Komm schnell!`);setGoal({x:pl.x,z:pl.z,l:`${who} ${pl.n} helfen`})}
+ if(k==='pet'){const cand=[[dog,'Bello'],[horses[0],'Sternchen'],[donkeys[1],'Frieda']].filter(([o])=>!followers.includes(o)&&!(o===dog&&gassi)&&!(donkeys.includes(o)&&onWeide));if(!cand.length)return;const [o,name]=pick(cand);EM={type:'pet',who:name,o,stage:0,act:`${name} helfen`,text:`${name} humpelt – ${name} hat sich am Bein verletzt!`};incoming('Papa',`${name} humpelt! ${name} hat sich verletzt. Bringst du ${name} zum Tierarzt?`);setGoal({x:o.position.x,z:o.position.z,l:`${name} helfen`})}
  if(k==='arm'){const who=pick(['Mia','Paul','Jonas'].filter(n=>!sitterIs(n)&&!S.gips[n]&&!fam[n].userData.busy));if(!who)return;const o=fam[who];const pl=pick([{n:'am Klettergerüst',x:1,z:15},{n:'auf dem Reitplatz',x:66,z:-12},{n:'am Hafen',x:3,z:94}]);o.position.set(pl.x,.1,pl.z);sitPose(o);fixLab(o);
   EM={type:'arm',who,o,stage:0,act:`${who} helfen!`,text:`${who} ist ${pl.n} gestürzt – der Arm tut weh!`};incoming(who==='Jonas'?'Lena':'Mama',`Hilfe! ${who} ist ${pl.n} hingefallen. Ich glaube, der Arm ist gebrochen! Lauf schnell hin!`);setGoal({x:pl.x,z:pl.z,l:`${who} ${pl.n} helfen`})}
  if(k==='weg'){const who=pick(['Lotta','Paul'].filter(n=>!sitterIs(n)&&!fam[n].userData.busy));if(!who)return;const o=fam[who];const pl=pick(FAR);o.position.set(pl.x,.1,pl.z);fixLab(o);
@@ -1090,10 +1108,11 @@ function emergency(type){if(EM||P.in)return;const k=type||pick(['arm','weg','tie
  if(EM)alertS.visible=true}
 function endEM(){EM=null;alertS.visible=false;setGoal(null)}
 function emAct(){const e=EM;
- if(e.type==='arm'){const st=['Ruhig bleiben und trösten','Den Arm nicht bewegen','Mama anrufen','Zum Arzt bringen'];let k=0;
+ if(e.type==='pet'){e.stage=1;follow(e.o,{gap:2.4,sp:4});setGoal({x:0,z:44.5,l:`${e.who} zum Tierarzt bringen`});say(e.who,'*humpel, humpel* … Ganz langsam, es tut weh!','Komm, wir gehen zum Tierarzt.');return}
+ if(e.type==='arm'){const st=e.kind==='horse'?['Ruhig bleiben und trösten','Nicht bewegen lassen','Mama anrufen','Ins Krankenhaus bringen']:['Ruhig bleiben und trösten','Den Arm nicht bewegen','Mama anrufen','Ins Krankenhaus bringen'];let k=0;
   const draw=()=>{MB.innerHTML=`<div class="say"><b>${e.who}:</b> ${k===0?'Aua, aua! Mein Arm!':pick(['Es tut so weh…','Bleibst du bei mir?','Okay…'])}</div><p>Erste Hilfe – was machst du ${k?'als Nächstes':'zuerst'}?</p><div class="grid">${shuf(st).map(s=>`<button data-s="${s}" ${st.indexOf(s)<k?'disabled class="sel"':''}>${s}</button>`).join('')}</div>`;
-   MB.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{if(b.dataset.s===st[k]){k++;ding();if(k===4){e.stage=1;e.o.userData.legs.forEach(l=>l.rotation.x=0);e.o.position.y=.1;follow(e.o,{gap:2.2,sp:8});setGoal({x:14,z:51,l:`${e.who} zur Arztpraxis bringen`});
-    MB.innerHTML=`<div class="say"><b>Mama (am Telefon):</b> Gut gemacht! Bring ${e.who} vorsichtig zur Arztpraxis zu Dr. Weiß. Ich komme auch!</div>`;okBtn('Los!')}else draw()}else{oops();toast('Erst: '+st[k])}})};openM('Erste Hilfe','');draw()}
+   MB.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{if(b.dataset.s===st[k]){k++;ding();if(k===4){e.stage=1;e.o.userData.legs.forEach(l=>l.rotation.x=0);e.o.position.y=.1;
+    MB.innerHTML=`<div class="say"><b>${e.who}:</b> Es tut noch so weh… Was machen wir jetzt?</div><div class="grid"><button id="a1" class="big">Krankenwagen rufen (112)</button><button id="a2">Selbst schnell ins Krankenhaus bringen</button></div>`;$('#a1').onclick=()=>{closeM();ambulance(e)};$('#a2').onclick=()=>{closeM();follow(e.o,{gap:2.2,sp:7});setGoal({x:DOOR.arzt[0],z:DOOR.arzt[1],l:`${e.who} ins Krankenhaus bringen`})}}else draw()}else{oops();toast('Erst: '+st[k])}})};openM('Erste Hilfe','');draw()}
  if(e.type==='weg'){e.stage=1;follow(e.o,{gap:2,sp:9,check:o=>{if(Math.hypot(o.position.x-HOUSEDOOR[0],o.position.z-HOUSEDOOR[1])<7&&!P.in){goHome(o);o.userData.ai.steps=[{tp:HW('E'),at:'E'},{room:'W'},{wait:12}];endEM();star(3,`${e.who} ist wieder zu Hause`);toast('Mama: Danke, danke, danke!')}}});setGoal({x:HOUSEDOOR[0],z:HOUSEDOOR[1],l:`${e.who} nach Hause bringen`});
   say(e.who,pick(['Ich wollte nur die Seehunde sehen…','Ich hab mich verlaufen! *schnief*','Ich hab Verstecken gespielt – aber keiner hat gesucht!'])+' Bringst du mich nach Hause?','Komm, wir gehen heim.')}
  if(e.type==='tier'){let calm=0;const opts=shuf([['Ganz langsam hingehen',1],['Leise und ruhig sprechen',1],[`Ein Leckerli hinhalten`,1],['Laut rufen und winken',0],['Schnell hinrennen',0]]);
@@ -1107,9 +1126,9 @@ function emAct(){const e=EM;
 
 /* ================= Handy ================= */
 const CALL={Mama:['Hallo Schatz! Kommst du nachher zum Abendessen?','Hi! Kannst du mir im Hotel helfen?'],Papa:['Hallo! Ich bin gerade am Traktor. Kommst du mit Heu holen?','Hey! Hast du schon die Hühner gemacht?'],Oma:['Hallo mein Schatz! Wie schön, deine Stimme zu hören! Erzähl mal, wie geht es deinem Pferd?','Ich hab dir eine Postkarte geschickt. Ist sie angekommen?'],
- Jonas:['Was ist? Ich spiel gerade Fußball.','Hä? Ach so, hallo. Bis später!'],Lena:['Hi! Kommst du in die Reithalle? Ich könnte Hilfe brauchen.','Hörst du auch gerade Musik?'],Mia:['Hallo! Ich hab einen Käfer gefunden!'],Paul:['Hallo? Ich bin’s, Paul! Spielst du mit mir?'],Lotta:['Hallooo! Hihi!'],
+ Opa:['Moin! Hier ist Opa. Wie geht’s dir, mein Schatz?','Ich bastle gerade in der Werkstatt. Komm mal wieder vorbei!'],Jonas:['Was ist? Ich spiel gerade Fußball.','Hä? Ach so, hallo. Bis später!'],Lena:['Hi! Kommst du in die Reithalle? Ich könnte Hilfe brauchen.','Hörst du auch gerade Musik?'],Mia:['Hallo! Ich hab einen Käfer gefunden!'],Paul:['Hallo? Ich bin’s, Paul! Spielst du mit mir?'],Lotta:['Hallooo! Hihi!'],
  Emma:['Hi! Wollen wir uns im Baumhaus treffen?','Hey! Ich hab mein Pony heute ganz alleine gesattelt!'],Ben:['Yo! Ich bin am Strand. Komm tauchen!','Ich hab einen Seehund gesehen!'],Sophie:['Hallöchen! Wie war dein Tag?','Ich hab mir im Inselladen ein Armband gekauft!'],'Frau Sommer':['Hallo! Die nächste Reitstunde ist, wann immer du kommst. Und am Turnier kannst du jederzeit teilnehmen.'],'Dr. Berg':['Tierarztpraxis Dr. Berg. Bring Tierbabys einfach vorbei!']};
-const REP={Mama:['Okay Schatz 😘','Bin im Hotel, komm vorbei!','Hab dich lieb!'],Papa:['👍','Klingt gut!','Ich bin auf dem Hof.'],Oma:['Mein Schatz! ❤️ Dicker Kuss von Oma!','Pass gut auf dich auf!'],Jonas:['ok','Lass mich in Ruhe 😅','haha'],Lena:['😂😂','Kommst du nachher in die Reithalle?','Hast du meinen Pulli gesehen?'],Mia:['🐞🐞🐞','Spielen?','Hihi'],Paul:['Mama liest vor: Paul sagt hallo!'],Lotta:['🦄🌈🍦'],
+const REP={Mama:['Okay Schatz 😘','Bin im Hotel, komm vorbei!','Hab dich lieb!'],Papa:['👍','Klingt gut!','Ich bin auf dem Hof.'],Oma:['Mein Schatz! ❤️ Dicker Kuss von Oma!','Pass gut auf dich auf!'],Opa:['Moin moin! 👴','Opa ist stolz auf dich!'],Jonas:['ok','Lass mich in Ruhe 😅','haha'],Lena:['😂😂','Kommst du nachher in die Reithalle?','Hast du meinen Pulli gesehen?'],Mia:['🐞🐞🐞','Spielen?','Hihi'],Paul:['Mama liest vor: Paul sagt hallo!'],Lotta:['🦄🌈🍦'],
  Emma:['Jaaa! 😍','Treffen wir uns?','Haha, voll gut!'],Ben:['Cool! 🤙','Bin dabei!','Lol'],Sophie:['Omg 😍','Bis gleich!','Hihi, ja!'],'Frau Sommer':['Gern! Bis bald im Stall 🐴'],'Dr. Berg':['Danke für die Nachricht!']};
 function incoming(who,text){(S.chats[who]=S.chats[who]||[]).push({t:text,new:1});save();hud();
  if(!MOD.hidden){toast(`${who} hat dir geschrieben.`);tone(1200,.06);return}
@@ -1117,20 +1136,20 @@ function incoming(who,text){(S.chats[who]=S.chats[who]||[]).push({t:text,new:1})
  $('#up').onclick=()=>{const c=S.chats[who];c[c.length-1].new=0;save();hud();MB.innerHTML=`<div class="say"><b>${esc(who)}:</b> ${esc(text)}</div><button class="big" id="ok">Tschüss!</button>`;$('#ok').onclick=closeM};$('#no').onclick=()=>{closeM();toast(`${who} hat dir eine Nachricht geschrieben.`)}}
 function phone(tab){tab=tab||'call';openM('Mein Handy',`<div class="phone"><div class="row">${[['call','Anrufen'],['msg','Chat'],['mus','Musik'],['cam','Kamera'],['bau','Bauen'],['set','Mehr']].map(([k,n])=>`<button data-tab="${k}" ${k===tab?'style="background:#1597ad"':''}>${n}</button>`).join('')}</div><div class="scr" id="scr"></div></div>`);
  MB.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>phone(b.dataset.tab));const scr=$('#scr');
- if(tab==='call'){scr.innerHTML=`<div class="grid">${CONTACTS.map(c=>`<button data-c="${c}">${c}${FRIENDS.includes(c)?' (Freund/in)':''}</button>`).join('')}</div>`;scr.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=b.dataset.c;scr.innerHTML=`<p style="text-align:center">Rufe <b>${c}</b> an…</p>`;ring();
-   setTimeout(()=>{if(!$('#scr'))return;scr.innerHTML=`<div class="say"><b>${c}:</b> ${pick(CALL[c])}${fam[c]&&fam[c].userData.ai?' Ich bin gerade '+placeOf(c)+'.':''}</div><button class="big" id="hang" style="background:#e0453a!important">Auflegen</button>`;$('#hang').onclick=()=>phone('call')},1400)})}
- if(tab==='msg'){scr.innerHTML=CONTACTS.map(c=>{const ch=S.chats[c]||[],nw=ch.filter(m=>m.new).length,l=ch[ch.length-1];return `<button data-c="${c}" style="width:100%;text-align:left;margin-bottom:6px;display:block"><b>${c}</b>${nw?` <span class="badge" style="position:static">${nw}</span>`:''}<br><small>${l?esc(l.t).slice(0,46):'Noch keine Nachrichten'}</small></button>`}).join('');scr.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>thread(b.dataset.c))}
+ if(tab==='call'){scr.innerHTML=`<div class="grid">${CONTACTS.filter(c=>!c.includes('Gruppe')).map(c=>`<button data-c="${c}">${c}${FRIENDS.includes(c)?' (Freund/in)':''}</button>`).join('')}</div>`;scr.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=b.dataset.c;scr.innerHTML=`<p style="text-align:center">Rufe <b>${c}</b> an…</p>`;ring();
+   setTimeout(()=>{if(!$('#scr'))return;scr.innerHTML=`<div class="say"><b>${c}:</b> ${pick(CALL[c])}${fam[c]&&fam[c].userData.ai&&!fam[c].userData.away?' Ich bin gerade '+placeOf(c)+'.':''}</div><button class="big" id="hang" style="background:#e0453a!important">Auflegen</button>`;$('#hang').onclick=()=>phone('call')},1400)})}
+ if(tab==='msg'){scr.innerHTML=CONTACTS.concat(S.chats['Türklingel']?['Türklingel']:[]).map(c=>{const ch=S.chats[c]||[],nw=ch.filter(m=>m.new).length,l=ch[ch.length-1];return `<button data-c="${c}" style="width:100%;text-align:left;margin-bottom:6px;display:block"><b>${c}</b>${nw?` <span class="badge" style="position:static">${nw}</span>`:''}<br><small>${l?esc(l.t).slice(0,46):'Noch keine Nachrichten'}</small></button>`}).join('');scr.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>thread(b.dataset.c))}
  if(tab==='mus'){scr.innerHTML=`<p><b>Meine Musik</b></p>${SONGS.map((s,i)=>`<button data-s="${i}" style="width:100%;margin-bottom:6px" class="${songI===i?'sel':''}">${songI===i?'■ ':'▶ '}${s.n}</button>`).join('')}<p><small>Die Musik läuft weiter, während du spielst.</small></p>`;
   scr.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const i=+b.dataset.s;songI===i?stopSong():playSong(i);phone('mus')})}
  if(tab==='cam'){scr.innerHTML=`<button class="big" id="shot" style="width:100%">Foto machen</button><p><small>Das Handy schließt sich kurz und knipst, was du gerade siehst.</small></p><div class="album">${S.photos.slice().reverse().map(u=>`<img src="${u}" alt="Foto">`).join('')}</div>${S.photos.length?'':'<p>Noch keine Fotos im Album.</p>'}`;$('#shot').onclick=photo}
  if(tab==='bau'){closeM();buildMenu()}
- if(tab==='set'){scr.innerHTML=`<p><b>${esc(S.name)}</b> · Tag ${S.day} · ${S.stars} ★ · ${S.coins} Münzen</p><p>Pokale: ${S.trophies.length} · Tierbabys: ${S.babies.length} · Fische im Teich: ${S.pond}</p><p>Inventar: ${Object.entries(S.inv).filter(([k,v])=>v>0).map(([k,v])=>`${k} ${v}`).join(', ')||'leer'}</p><p>Samen: ${Object.entries(S.seeds).filter(([k,v])=>v>0).map(([k,v])=>`${k} ${v}`).join(', ')||'keine'}</p><button id="sw" style="width:100%">Spielstand wechseln</button>`;$('#sw').onclick=()=>{save();location.reload()}}}
+ if(tab==='set'){scr.innerHTML=`<p><b>${esc(S.name)}</b> · Tag ${S.day} · ${S.stars} ★ · ${S.coins} Münzen</p><p>Pokale: ${S.trophies.length} · Tierbabys: ${S.babies.length} · Fische im Teich: ${S.pond}</p><p>Inventar: ${Object.entries(S.inv).filter(([k,v])=>v>0).map(([k,v])=>`${k} ${v}`).join(', ')||'leer'}</p><p>Samen: ${Object.entries(S.seeds).filter(([k,v])=>v>0).map(([k,v])=>`${k} ${v}`).join(', ')||'keine'}</p><button id="snd" style="width:100%;margin-bottom:6px">Ton für Handy und iPad: ${S.loud===false?'lautlos':'laut'}</button><button id="sw" style="width:100%">Spielstand wechseln</button>`;$('#sw').onclick=()=>{save();location.reload()};$('#snd').onclick=()=>{S.loud=S.loud===false;save();phone('set')}}}
 function thread(c){const ch=S.chats[c]=S.chats[c]||[];ch.forEach(m=>m.new=0);save();hud();const scr=$('#scr');
  scr.innerHTML=`<p><button id="back">‹ Zurück</button> <b>${c}</b></p><div class="chat" id="ct">${ch.map(m=>`<div class="msg ${m.me?'me':''}">${esc(m.t)}</div>`).join('')||'<p><small>Schreib die erste Nachricht!</small></p>'}</div>
  <form id="fm" class="row" style="flex-wrap:nowrap"><input type="text" id="tx" placeholder="Nachricht schreiben…" maxlength="140" autocomplete="off"><button class="big">Senden</button></form>`;
  const ct=$('#ct');ct.scrollTop=ct.scrollHeight;$('#back').onclick=()=>phone('msg');
  $('#fm').onsubmit=e=>{e.preventDefault();const v=$('#tx').value.trim();if(!v)return;ch.push({t:v,me:1});save();tone(880,.06);thread(c);
-  setTimeout(()=>{let r=pick(REP[c]);const lv=v.toLowerCase();if(/hunger|essen/.test(lv)&&c==='Mama')r='Es gibt bald Abendessen! Deckst du den Tisch? 🍝';else if(/wo bist|wo seid/.test(lv))r=fam[c]&&fam[c].userData.ai?'Ich bin '+placeOf(c)+'!':'Zu Hause!';else if(/sorry|tut mir leid|entschuldig/.test(lv))r='Schon okay ❤️';else if(/hallo|hi|hey/.test(lv)&&R()<.6)r='Hallo! 👋';else if(/treffen|spielen/.test(lv)&&FRIENDS.includes(c))r='Ja! Ich bin '+(c==='Ben'?'am Strand beim Hafen':c==='Emma'?'beim Spielplatz':'beim Inselladen')+'. Komm vorbei!';
+  setTimeout(()=>{if(c.includes('Gruppe'))return groupReply(c,ch);if(!REP[c])return;let r=pick(REP[c]);const lv=v.toLowerCase();if(/hunger|essen/.test(lv)&&c==='Mama')r='Es gibt bald Abendessen! Deckst du den Tisch? 🍝';else if(/wo bist|wo seid/.test(lv))r=fam[c]&&fam[c].userData.ai?'Ich bin '+placeOf(c)+'!':'Zu Hause!';else if(/sorry|tut mir leid|entschuldig/.test(lv))r='Schon okay ❤️';else if(/hallo|hi|hey/.test(lv)&&R()<.6)r='Hallo! 👋';else if(/treffen|spielen/.test(lv)&&FRIENDS.includes(c))r='Ja! Ich bin '+(c==='Ben'?'am Strand beim Hafen':c==='Emma'?'beim Spielplatz':'beim Inselladen')+'. Komm vorbei!';
    ch.push({t:r});save();tone(1200,.06);if($('#ct')&&MT.textContent==='Mein Handy')thread(c);else{ch[ch.length-1].new=1;hud()}},1300)}}
 $('#bPhone').onclick=()=>{if(MOD.hidden)phone(Object.values(S.chats).some(c=>c.some(m=>m.new))?'msg':'call')};
 let shotReq=false;
@@ -1140,34 +1159,39 @@ function takeShot(){shotReq=false;try{const w=300,h=Math.round(300*cv.height/cv.
 
 /* ================= Zufällige Ereignisse ================= */
 let nextEv=35;
-function events(dt){if(sitter){sitter.t+=dt;if(sitter.t>100&&MOD.hidden)endSitter()}
+function events(dt){sitterTick(dt);bellTick(dt);guestTick(dt);grandTick(dt);
  if(paused||P.mode==='bus')return;nextEv-=dt;if(nextEv>0)return;nextEv=40+R()*35;
  const r=R(),open=S.tasks.filter(t=>!S.done[t]);
  if(!S.once.dinner&&!dinnerOn&&dayT>360&&!HS){dinnerCall();return}
+ if(inMyRoom()&&!visitor&&R()<.5){roomVisit();return}
+ if(!bell&&!P.in&&R()<.18||!bell&&P.in==='house'&&R()<.25){doorbell();return}
+ if(!S.mbaby&&S.day>=3&&(S.sibs||[]).length<3&&S.day>=(S.lastBirth||0)+8&&R()<.08){S.lastBirth=S.day;birth();return}
  if(r<.14&&open.length)incoming(pick(['Mama','Papa']),`Kannst du bitte noch: ${POOL.find(p=>p.id===pick(open)).t.toLowerCase()}? Danke!`);
  else if(r<.24&&!quest)fetchQuest();
  else if(r<.32&&!S.once.dinner&&!dinnerOn&&dayT>150&&!HS)dinnerCall();
  else if(r<.4&&S.babies.filter(b=>!b.checked).length<1&&S.babies.length<12)newBaby();
  else if(r<.48)streit();
- else if(r<.6&&!EM&&!P.in&&!HS)emergency();
- else if(r<.66&&!party){const n=pick(FRIENDS);const x=10+R()*30,z=101;const o=fam[n];o.position.set(x,.1,z);fixLab(o);const bal=[];for(let i=0;i<4;i++){const g=new THREE.Group();g.position.set(x-2+i*1.3,0,z+2);scene.add(g);F.balloon(g,pick(['#e0453a','#f5c542','#22a6b3','#e84393']));bal.push(g)}party={who:n,x,z,bal};incoming(n,'Ich hab heute Geburtstag! 🎉 Kommst du zu meiner Party am Strand? Bring gern ein Geschenk mit 🎁')}
- else if(r<.74&&!sitter){const n=pick(['Mia','Paul','Lotta']);incoming(n==='Lotta'?'Mama':n,n==='Lotta'?'Lotta fragt, ob du mit ihr spielst. Nur wenn du magst!':'Kommst du zum Spielplatz? Spielen?')}
+ else if(r<.64&&!EM&&!P.in&&!HS)emergency();
+ else if(r<.69&&!party){const n=pick(FRIENDS);const x=10+R()*30,z=101;const o=fam[n];o.position.set(x,.1,z);fixLab(o);const bal=[];for(let i=0;i<4;i++){const g=new THREE.Group();g.position.set(x-2+i*1.3,0,z+2);scene.add(g);F.balloon(g,pick(['#e0453a','#f5c542','#22a6b3','#e84393']));bal.push(g)}party={who:n,x,z,bal};incoming(n,'Ich hab heute Geburtstag! 🎉 Kommst du zu meiner Party am Strand? Bring gern ein Geschenk mit 🎁')}
+ else if(r<.74&&!sitter&&MOD.hidden){const n=pick(['Mia','Paul','Lotta'].filter(x=>!blocked(fam[x])&&!fam[x].userData.busy));if(n)callAsk(n)}
  else{const c=pick(['Lena','Jonas','Emma','Ben','Sophie','Oma']);(S.chats[c]=S.chats[c]||[]).push({t:pick({Lena:['Kommst du nachher in die Reithalle?','Ich hab Anna das Traben beigebracht! 🐴'],Jonas:['Wer hat meine Kopfhörer?? 😤','Bock auf Fußball?'],Emma:['Treffen wir uns im Baumhaus? 🌳','Mein Pony hat heute gebockt 😂'],Ben:['Ich hab beim Tauchen eine Muschel gefunden! 🐚','Kommst du schwimmen?'],Sophie:['Hast du die neuen Sachen im Inselladen gesehen?','Ich vermisse dich! Wann spielen wir?'],Oma:['Ich denke an dich, mein Schatz! ❤️','Hast du heute schon dein Pferd geknuddelt?']}[c]),new:1});save();hud();tone(1200,.06);toast(c+' hat dir geschrieben.')}}
 
 /* ================= Karte ================= */
 const mp=$('#map').getContext('2d');
-const MAPDOTS=[[-20,0,'#b5523b'],[-40,-3,'#2f6f9f'],[28,26,'#f2c14e'],[52,38,'#4a6b82'],[0,40,'#3e9e6b'],[14,46,'#e0453a'],[-18,44,'#c0392b'],[25,-31,'#5a2e1a'],[8,-42,'#e9c58a'],[-6,-44,'#3c9d4e'],[45,-12,'#6d3b1f'],[-62,48,'#c98d5a'],[54,-53,'#5fb04a'],[69,-15,'#e3c690'],[-70,-22,'#b9c95a'],[-8,-25,'#2a8fd0'],[0,108,'#8b6b4a'],[-22,-12,'#8b5e3c'],[-41,-42,'#8b5e3c']];
-function drawMap(){const s=224/260,c=112,t=performance.now()/300;mp.clearRect(0,0,224,224);
- if(P.in){mp.fillStyle='#f3e6d0';mp.beginPath();mp.arc(c,c,112,0,7);mp.fill();mp.fillStyle='#5b4330';mp.font='800 28px "Baloo 2",system-ui';mp.textAlign='center';mp.fillText('drinnen:',c,c-10);mp.font='800 '+(INT[P.in].name.length>12?22:28)+'px "Baloo 2",system-ui';mp.fillText(INT[P.in].name,c,c+24);return}
- mp.fillStyle='#f6dca0';mp.beginPath();mp.arc(c,c,112*s,0,7);mp.fill();mp.fillStyle='#79c25a';mp.beginPath();mp.arc(c,c,100*s,0,7);mp.fill();
- for(const [x,z,col] of MAPDOTS){mp.fillStyle=col;mp.fillRect(c+x*s-6,c+z*s-6,12,12)}
- for(const b of BUILDS)if(S&&S.built.includes(b.id)){mp.fillStyle=b.roof;mp.fillRect(c+b.x*s-6,c+b.z*s-6,12,12)}
- if(G&&!G.hidden){mp.strokeStyle='#ff6b4a';mp.lineWidth=4;mp.beginPath();mp.arc(c+G.x*s,c+G.z*s,G.vague?28:8+Math.sin(t)*3,0,7);mp.stroke()}
- mp.save();mp.translate(c+P.x*s,c+P.z*s);mp.rotate(-P.rot);mp.fillStyle='#ff6b4a';mp.strokeStyle='#fff';mp.lineWidth=3;mp.beginPath();mp.moveTo(0,12);mp.lineTo(8,-8);mp.lineTo(-8,-8);mp.closePath();mp.stroke();mp.fill();mp.restore()}
+const MAPDOTS=[[-20,0,'#b5523b'],[-40,-3,'#2f6f9f'],[28,26,'#f2c14e'],[52,38,'#4a6b82'],[0,40,'#3e9e6b'],[18,50,'#e0453a'],[0,-162,'#2f6f9f'],[-18,44,'#c0392b'],[25,-31,'#5a2e1a'],[8,-42,'#e9c58a'],[-6,-44,'#3c9d4e'],[45,-12,'#6d3b1f'],[-62,48,'#c98d5a'],[54,-53,'#5fb04a'],[69,-15,'#e3c690'],[-70,-22,'#b9c95a'],[-8,-25,'#2a8fd0'],[0,108,'#8b6b4a'],[-22,-12,'#8b5e3c'],[-41,-42,'#8b5e3c']];
+function drawMap(){const s=224/330,c=112,oz=-30,t=performance.now()/300,X=x=>c+x*s,Z=z=>c+(z-oz)*s;mp.clearRect(0,0,224,224);
+ if(P.in){mp.fillStyle='#f3e6d0';mp.beginPath();mp.arc(c,c,112,0,7);mp.fill();mp.fillStyle='#5b4330';mp.font='800 28px "Baloo 2",system-ui';mp.textAlign='center';mp.fillText('drinnen:',c,c-10);mp.font='800 '+(INT[P.in].name.length>12?20:28)+'px "Baloo 2",system-ui';mp.fillText(INT[P.in].name,c,c+24);return}
+ mp.fillStyle='#f6dca0';mp.beginPath();mp.arc(X(0),Z(0),112*s,0,7);mp.fill();mp.fillStyle='#79c25a';mp.beginPath();mp.arc(X(0),Z(0),100*s,0,7);mp.fill();
+ mp.fillStyle='#f6dca0';mp.beginPath();mp.arc(X(0),Z(-152),26*s,0,7);mp.fill();mp.fillStyle='#79c25a';mp.beginPath();mp.arc(X(0),Z(-152),22*s,0,7);mp.fill();mp.fillStyle='#b8b0a0';mp.fillRect(X(-10),Z(-129),20*s,29*s);
+ mp.strokeStyle='#8b6b4a';mp.lineWidth=2;mp.beginPath();LINES.bahn.p.forEach((p,i)=>i?mp.lineTo(X(p[0]),Z(p[1])):mp.moveTo(X(p[0]),Z(p[1])));mp.stroke();
+ for(const [x,z,col] of MAPDOTS){mp.fillStyle=col;mp.fillRect(X(x)-5,Z(z)-5,10,10)}
+ for(const b of BUILDS)if(S&&S.built.includes(b.id)){mp.fillStyle=b.roof;mp.fillRect(X(b.x)-5,Z(b.z)-5,10,10)}
+ if(G&&!G.hidden){mp.strokeStyle='#ff6b4a';mp.lineWidth=4;mp.beginPath();mp.arc(X(G.x),Z(G.z),G.vague?22:7+Math.sin(t)*3,0,7);mp.stroke()}
+ mp.save();mp.translate(X(P.x),Z(P.z));mp.rotate(-P.rot);mp.fillStyle='#ff6b4a';mp.strokeStyle='#fff';mp.lineWidth=3;mp.beginPath();mp.moveTo(0,11);mp.lineTo(7,-7);mp.lineTo(-7,-7);mp.closePath();mp.stroke();mp.fill();mp.restore()}
 
 /* ================= Familie unterwegs ================= */
 const FAM=['Mama','Papa','Jonas','Lena','Mia','Paul','Lotta'];
-const AREAW={Mama:{house:6,hotel:5,out:2},Papa:{house:4,out:6},Jonas:{house:5,out:5},Lena:{house:4,reithalle:4,out:3},Mia:{house:6,out:4},Paul:{house:6,out:4},Lotta:{house:7,out:3}};
+const AREAW={Mama:{house:6,hotel:5,out:2},Papa:{house:4,hotel:3,out:5},Jonas:{house:5,out:5},Lena:{house:4,reithalle:4,out:3},Mia:{house:6,out:4},Paul:{house:6,out:4},Lotta:{house:7,out:3}};
 const ROOMW={W:5,K:4,sp:5,F:2,ba:1,me:1,le:1,jo:1,mi:1,pa:1,lo:1,el:1,ga:1,b:1,e:1,g:1,A2:1,E2:1};
 const RN={W:'im Wohnzimmer',K:'in der Küche',F:'im Flur',me:'in deinem Zimmer',le:'in Lenas Zimmer',jo:'in Jonas’ Zimmer',sp:'im Spielzimmer',ba:'im Bad',mi:'in Mias Zimmer',pa:'in Pauls Zimmer',lo:'in Lottas Zimmer',el:'im Schlafzimmer von Mama und Papa',ga:'im Gästezimmer'};
 const OUTSPOTS=[['beim Spielplatz',-3,13],['am Strand beim Hafen',12,100],['am Weststrand',-104,8],['beim Teich',-14,-31],['bei der Weide',46,-38],['am Hafen',3,93],['beim Reitplatz',62,-3],['auf der Heuwiese',-66,-12],['am Hotelpool',-58,13],['bei der Schule',26,34],['beim Hofladen',-6,-38],['im Garten',-22,-12],['bei den Seehunden',-64,-70],['am Oststrand',102,14],['beim Inselladen',-18,51],['bei der Turnhalle',52,47],['vor dem Stall',25,-22],['am Nordstrand',10,-104],['bei den Hühnern',8,-35],['im Hotelgarten',-44,10]];
@@ -1188,18 +1212,18 @@ const walkers=[];
 function aiSetup(o,sp,areas){o.userData.ai={steps:[],wait:0,at:null,sp,sp0:sp,areas,place:'',stuck:0,ph:R()*6};walkers.push(o)}
 FAM.forEach(n=>aiSetup(fam[n],n==='Mama'||n==='Papa'?2.4:2.8,AREAW[n]));
 const mohrle=quad(Object.assign({},CATO,{c:'#2d2d2d',hoof:'#2d2d2d'}));mohrle.userData.name='Mohrle';mohrle.userData.lab=label('Mohrle','#5a2e1a',2.2);aiSetup(mohrle,1.7,{house:1});
-function blocked(o){return followers.includes(o)||(o.userData.name&&EMwho(o.userData.name))||o.userData.busy==='hide'||o.userData.busy==='sit'}
+function blocked(o){const b=o.userData.busy;return followers.includes(o)||(o.userData.name&&EMwho(o.userData.name))||b==='hide'||b==='sit'||b==='sleep'||b==='hosp'||b==='door'||!!o.userData.away}
 function placeIn(o,area){const ai=o.userData.ai;ai.steps=[{wait:R()*6}];ai.pa=area;if(area==='house'){const r=wpick(ROOMW),p=HW(r);o.position.set(p[0]+(HALL.has(r)?0:(R()-.5)*2),0,p[1]+(HALL.has(r)?0:(R()-.5)*2));ai.at=r;ai.place=RN[r]||'im Flur'}
  else if(area==='out'){const s=pick(OUTSPOTS);o.position.set(s[1]+(R()-.5)*4,0,s[2]+(R()-.5)*4);ai.place=s[0];ai.at=null}else{const p=workPos(area);o.position.set(p[0],0,p[1]);ai.at=null}
  if(o.userData.arms){o.position.y=.1;o.userData.legs.forEach(l=>l.rotation.set(0,0,0))}labFix(o)}
-function scatter(){for(const o of walkers){if(blocked(o)||o.userData.busy)continue;placeIn(o,wpick(o.userData.ai.areas))}}
+function scatter(){for(const o of walkers){if(blocked(o)||o.userData.busy)continue;placeIn(o,wpick(areasOf(o)))}}
 function release(o){unfollow(o);o.userData.busy=null;o.visible=true;if(o.userData.lab)o.userData.lab.visible=true;const ai=o.userData.ai;ai.steps=[{wait:1+R()*2}];ai.at=null;ai.pa=null;ai.sp=ai.sp0;if(o.userData.arms){o.userData.legs.forEach(l=>l.rotation.set(0,0,0));o.position.y=.1;o.rotation.x=0}anim(o,0);labFix(o)}
-function transit(cur,area){const s=[];if(cur==='house')s.push({room:'E'},{tp:HOUSEDOOR});else if(cur!=='out')s.push({tp:DOOR[cur]||HOUSEDOOR});
- if(area==='house')s.push({x:HOUSEDOOR[0],z:HOUSEDOOR[1]},{tp:HW('E'),at:'E'});else if(area!=='out')s.push({x:DOOR[area][0],z:DOOR[area][1]},{tpw:area});return s}
-function aiPlan(o){const ai=o.userData.ai,cur=areaOf(o);let area=cur;if(!ai.areas[cur]||R()<.22)area=wpick(ai.areas);const s=area!==cur?transit(cur,area):[];
+function transit(cur,area){const s=[];if(cur==='house')s.push({room:'E'},{tp:HOUSEDOOR});else if(cur==='nordschule')s.push({tp:[-4.5,13]});else if(cur!=='out')s.push({tp:DOOR[cur]||HOUSEDOOR});
+ if(area==='house')s.push({x:HOUSEDOOR[0],z:HOUSEDOOR[1]},{tp:HW('E'),at:'E'});else if(area==='nordschule')s.push({tpw:'nordschule'});else if(area!=='out')s.push({x:DOOR[area][0],z:DOOR[area][1]},{tpw:area});return s}
+function aiPlan(o){const ai=o.userData.ai,cur=areaOf(o);const A=areasOf(o);let area=cur;if(!A[cur]||R()<.22)area=wpick(A);const s=area!==cur?transit(cur,area):[];
  if(area==='house'){const r=wpick(ROOMW);s.push({room:r});if(!HALL.has(r))s.push({off:r});ai.place=RN[r]||'im Flur'}
  else if(area==='out'){const p=pick(OUTSPOTS);s.push({x:p[1]+(R()-.5)*4,z:p[2]+(R()-.5)*4});ai.place=p[0]}
- else ai.place=area==='hotel'?'im Hotel':'in der Reithalle';
+ else{const W=WANDER[area],I=INT[area];if(W)s.push({x:I.ox+W[0]+R()*(W[1]-W[0]),z:I.oz+W[2]+R()*(W[3]-W[2])});ai.place=PLACE[area]||'drinnen'}
  s.push({wait:4+R()*10});ai.steps=s;ai.pa=area}
 function aiTick(o,dt){if(blocked(o))return;const ai=o.userData.ai;
  if(!ai.steps.length){if(o.userData.busy)return;anim(o,0);aiPlan(o);return}
@@ -1215,11 +1239,11 @@ function aiTick(o,dt){if(blocked(o))return;const ai=o.userData.ai;
   if(Math.hypot(o.position.x-ox,o.position.z-oz)<st*.3){ai.stuck+=dt;if(ai.stuck>2){o.position.x=t[0];o.position.z=t[1];ai.stuck=0}}else ai.stuck=Math.max(0,ai.stuck-dt)}
  ai.ph+=dt*9;anim(o,Math.sin(ai.ph)*.5);if(o.userData.arms)o.position.y=.1;labFix(o)}
 function pushObj(o){for(const c of colliders){const dx=o.position.x-c.x,dz=o.position.z-c.z,ox=c.hw+.5-Math.abs(dx),oz=c.hd+.5-Math.abs(dz);if(ox>0&&oz>0){if(ox<oz)o.position.x+=Math.sign(dx||1)*ox;else o.position.z+=Math.sign(dz||1)*oz}}}
-function placeOf(n){const o=fam[n];if(!o)return'irgendwo';if(o.userData.busy==='hide')return'versteckt (psst!)';if(followers.includes(o))return'bei dir';const a=areaOf(o);
- if(a==='house')return RN[nearestNode(o.position.x,o.position.z,Object.keys(RN))]+' im Haus';if(a==='hotel')return'im Hotel';if(a==='reithalle')return'in der Reithalle';if(a!=='out')return'im Gebäude '+INT[a].name;const ai=o.userData.ai;if(ai.pa&&ai.pa!=='out')return'unterwegs '+(ai.pa==='house'?'nach Hause':ai.pa==='hotel'?'zum Hotel':'zur Reithalle');return ai.place||'draußen'}
+function placeOf(n){const o=fam[n];if(!o)return'irgendwo';if(o.userData.busy==='hide')return'versteckt (psst!)';if(o.userData.busy==='sleep')return'noch im Bett – schläft';if(o.userData.busy==='hosp')return'im Krankenhaus';if(followers.includes(o))return'bei dir';const a=areaOf(o);
+ if(a==='house')return RN[nearestNode(o.position.x,o.position.z,Object.keys(RN))]+' im Haus';if(a!=='out')return PLACE[a]||'im Gebäude '+INT[a].name;const ai=o.userData.ai;if(ai.pa&&ai.pa!=='out')return'unterwegs '+(ai.pa==='house'?'nach Hause':ai.pa==='hotel'?'zum Hotel':'zur Reithalle');return ai.place||'draußen'}
 let dayT=0,quest=null;
-function famLabel(n){if(quest&&quest.who===n)return`${n} Bescheid sagen`;if(dinnerOn&&dinnerOn.missing===n&&!dinnerOn.told)return`${n}: Essen ist fertig!`;if(fam[n].userData.busy==='sit')return`${n} (isst gerade)`;return['Mia','Paul','Lotta'].includes(n)?'Zu '+n:'Mit '+n+' reden'}
-function famAct(n){if(quest&&quest.who===n){say(n,`${pick(['Oh, echt?','Ach so!','Okay, okay!'])} ${quest.t.includes('Oma')?'Ich ruf Oma gleich zurück!':'Mach ich! Danke!'}`,'Gern!');star(1,`${n} Bescheid gesagt`);quest=null;setGoal(null);return}
+function famLabel(n){const bz=fam[n].userData.busy;if(bz==='sleep')return n+' wecken';if(bz==='hosp')return'Mama besuchen';if(bz==='door')return'Haustür öffnen';if(quest&&quest.who===n)return`${n} Bescheid sagen`;if(dinnerOn&&dinnerOn.missing===n&&!dinnerOn.told)return`${n}: Essen ist fertig!`;if(fam[n].userData.busy==='sit')return`${n} (isst gerade)`;return['Mia','Paul','Lotta'].includes(n)?'Zu '+n:'Mit '+n+' reden'}
+function famAct(n){const bz=fam[n].userData.busy;if(bz==='sleep')return wakeKid(n);if(bz==='hosp')return visitMama();if(bz==='door'&&bell)return openDoor();if(quest&&quest.who===n){say(n,`${pick(['Oh, echt?','Ach so!','Okay, okay!'])} ${quest.t.includes('Oma')?'Ich ruf Oma gleich zurück!':'Mach ich! Danke!'}`,'Gern!');star(1,`${n} Bescheid gesagt`);quest=null;setGoal(null);return}
  if(dinnerOn&&dinnerOn.missing===n&&!dinnerOn.told)return tellDinner(n);if(fam[n].userData.busy==='sit'||fam[n].userData.busy==='dinner'){toast(`${n}: Komm, setz dich zu uns!`);return}
  if(['Mia','Paul','Lotta'].includes(n))return little(n);talk(n)}
 function fetchQuest(){const c=['Jonas','Lena','Mia','Paul','Lotta'].filter(n=>!blocked(fam[n])&&!fam[n].userData.busy);if(!c.length)return;const n=pick(c),g=pick(['Mama','Papa']),pr=['Lena','Mia','Lotta'].includes(n)?'sie':'ihn';
@@ -1233,10 +1257,10 @@ function sendToChair(o,ci){const ai=o.userData.ai,c=CHAIRS[ci];unfollow(o);o.use
  if(c[2]){const a=hw(22.2,10.6),b=hw(22.2,16.7),d=hw(c[0],16.7);ai.steps.push({x:a[0],z:a[1]},{x:b[0],z:b[1]},{x:d[0],z:d[1]})}else{const a=hw(c[0],10.6);ai.steps.push({x:a[0],z:a[1]})}
  ai.steps.push({fn:x=>seatNow(x,ci)})}
 function dinnerCall(){if(dinnerOn||S.once.dinner)return;if(sitter){unfollow(fam[sitter.n]);sitter=null}
- const ok=n=>!EMwho(n)&&fam[n].userData.busy!=='hide'&&fam[n].userData.busy!=='seek';
+ const ok=n=>!EMwho(n)&&!blocked(fam[n])&&fam[n].userData.busy!=='seek';
  const outK=['Jonas','Lena','Mia','Paul','Lotta'].filter(n=>ok(n)&&areaOf(fam[n])==='out');const m=outK.length&&R()<.85?pick(outK):null;
  dinnerOn={missing:m,seated:{},chair:{},t:0,wait:0,started:false,told:!m};let ci=1;
- for(const n of FAM){if(!ok(n))continue;dinnerOn.chair[n]=ci++;if(n!==m)sendToChair(fam[n],dinnerOn.chair[n])}
+ for(const n of famNow()){if(!ok(n))continue;if(visitor===n)visitor=null;dinnerOn.chair[n]=ci++;if(n!==m)sendToChair(fam[n],dinnerOn.chair[n])}
  const pr=m&&['Lena','Mia','Lotta'].includes(m)?'sie':'ihn';
  incoming('Mama',m?`Essen ist fertig! Alle an den großen Esstisch! Kannst du bitte ${m} suchen und Bescheid sagen? Ich weiß nicht, wo ${pr} gerade ist – ruf ${pr} doch mal an!`:'Essen ist fertig! Kommt alle an den großen Esstisch!');
  if(m){const o=fam[m];setGoal({x:o.position.x+(R()-.5)*30,z:o.position.z+(R()-.5)*30,l:`${m} suchen und zum Essen holen`,vague:1})}else setGoal({x:HOUSEDOOR[0],z:HOUSEDOOR[1],l:'Nach Hause zum Essen'})}
@@ -1245,13 +1269,13 @@ function sitDown(){const I=INT.house;P.x=I.ox+13;P.z=I.oz+11.8;P.rot=0;P.sit=tru
 function dinnerTick(dt){if(!dinnerOn)return;dinnerOn.t+=dt;
  if(!dinnerOn.told&&dinnerOn.t>200){const n=dinnerOn.missing;dinnerOn.told=true;sendToChair(fam[n],dinnerOn.chair[n]);toast(`Mama: ${n} hat den Essensduft gerochen und ist von allein gekommen!`)}
  if(P.sit&&!dinnerOn.started){dinnerOn.wait+=dt;const need=Object.keys(dinnerOn.chair);if(need.every(n=>dinnerOn.seated[n])||dinnerOn.wait>10){need.forEach(n=>{if(!dinnerOn.seated[n])seatNow(fam[n],dinnerOn.chair[n])});dinnerOn.started=true;setTimeout(()=>{if(dinnerOn)dinner()},700)}}}
-function endDinner(){for(const n of FAM){const o=fam[n];if(o.userData.busy==='sit'||o.userData.busy==='dinner')release(o)}P.sit=false;dinnerOn=null;setGoal(null)}
+function endDinner(){for(const n of famNow()){const o=fam[n];if(o.userData.busy==='sit'||o.userData.busy==='dinner')release(o)}P.sit=false;dinnerOn=null;setGoal(null)}
 /* Verstecken im ganzen Haus */
 const HIDES=[{n:'hinter dem Sofa',x:-19,z:10.2,nd:'W'},{n:'hinter dem Bücherregal',x:-23.2,z:19.3,nd:'W'},{n:'neben der Garderobe',x:7.2,z:16.3,nd:'F'},{n:'unter dem Esstisch',x:16,z:13.5,nd:'K'},{n:'neben dem Kühlschrank',x:23.2,z:9.4,nd:'K'},
  {n:'unter Lenas Bett',x:-7.5,z:-3.6,nd:'le'},{n:'hinter Jonas’ Sitzsack',x:5,z:-4.3,nd:'jo'},{n:'im Spielzelt',x:13.5,z:-3.5,nd:'sp',inv:1},{n:'in der Badewanne',x:22.4,z:-3,nd:'ba'},
  {n:'hinter Mias Staffelei',x:-17,z:-19.6,nd:'mi'},{n:'in Pauls Spielkiste',x:-7.8,z:-19.2,nd:'pa',inv:1},{n:'hinter Lottas Bett',x:-4.8,z:-18.6,nd:'lo'},{n:'im Schrank von Mama und Papa',x:12.6,z:-19.3,nd:'el',inv:1},{n:'hinter Omas Sessel',x:22.6,z:-11.3,nd:'ga'},{n:'in deinem Kleiderschrank',x:-16,z:-5.4,nd:'me',inv:1}];
 let HS=null;const hideMarks=[];
-function hsFree(){return FAM.filter(n=>!blocked(fam[n])&&!fam[n].userData.busy)}
+function hsFree(){return famNow().filter(n=>!blocked(fam[n])&&!fam[n].userData.busy)}
 function hsSeek(){if(P.in!=='house'){toast('Verstecken spielt ihr im Haus!');return}if(HS||dinnerOn){toast('Gerade nicht.');return}
  const free=hsFree().filter(n=>n!=='Mama');let hid=shuf(['Mia','Paul','Lotta'].filter(n=>free.includes(n))).slice(0,2);const oth=free.filter(n=>!hid.includes(n));if(oth.length&&(R()<.75||hid.length<2))hid.push(pick(oth));
  if(!hid.length){toast('Gerade hat niemand Zeit.');return}if(sitter&&hid.includes(sitter.n))sitter=null;const sp=shuf(HIDES).slice(0,hid.length);
@@ -1277,10 +1301,222 @@ function hsTick(dt){if(!HS)return;
   if(MOD.hidden)HS.t-=dt;pill(`Versteck dich! Noch ${Math.max(0,Math.ceil(HS.t))} Sekunden`);if(HS.t<=0){let b=HIDES[0],bd=1e9;for(const h of HIDES){const p=hw(h.x,h.z),d=Math.hypot(P.x-p[0],P.z-p[1]);if(d<bd){bd=d;b=h}}toast('Schnell, hier rein: '+b.n);hsChoose(b)}}
  if(HS&&HS.mode==='seek'){HS.gig-=dt;if(HS.gig<=0){HS.gig=2.5;let nd=1e9;for(const e of HS.h)if(!e.f){const o=fam[e.n];nd=Math.min(nd,Math.hypot(P.x-o.position.x,P.z-o.position.z))}if(nd<7){tone(1400,.06,'triangle',.05);tone(1650,.06,'triangle',.05,.09);tone(1500,.06,'triangle',.05,.18);if(nd<4)toast('Du hörst ein Kichern… ganz nah!')}}}}
 
+/* ================= Schulinsel, Brücke, Inselbahn, Inselbus ================= */
+const onSchool=(x,z)=>Math.hypot(x,z+152)<25.5,onBridge=(x,z)=>Math.abs(x)<10.5&&z<-100&&z>-129;
+cy(26,34,6,'#f6dca0',0,-3,-152,null,40).castShadow=false;flat(cy(22,22,.1,'#79c25a',0,.05,-152,null,40));
+bx(20,.5,26,'#b8b0a0',0,.1,-116).castShadow=false;for(const sx of[-10,10])bx(.3,1,26,'#ffffff',sx,.85,-116);for(const z of[-106,-116,-126])for(const sx of[-8,0,8])cy(.6,.6,6,'#9aa0a6',sx,-3,z,null,8);
+label('Brücke zur Schulinsel','#2f6f9f',7).position.set(0,4.5,-104);
+building(0,-162,18,10,8,'#e8d5a8','#2f6f9f','Inselschule Nord','#2f6f9f','nordschule');
+for(const [x,z] of [[-16,-140],[17,-145],[-18,-160],[16,-162],[-8,-172],[9,-171]])palm(x,z);
+function mkLine(pts){const p=pts.concat([pts[0]]);const L=[0];for(let i=1;i<p.length;i++)L.push(L[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));return{p,L,len:L[L.length-1]}}
+function lineAt(l,s){s=((s%l.len)+l.len)%l.len;let i=1;while(i<l.L.length-1&&l.L[i]<s)i++;const a=l.p[i-1],b=l.p[i],sg=l.L[i]-l.L[i-1]||1,t=(s-l.L[i-1])/sg;return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,Math.atan2(b[0]-a[0],b[1]-a[1])]}
+function nearS(l,x,z){let b=0,bd=1e9;for(let s=0;s<l.len;s+=.5){const p=lineAt(l,s),d=Math.hypot(p[0]-x,p[1]-z);if(d<bd){bd=d;b=s}}return b}
+function seg3(a,b,w,c,y,extra){const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);const g=new THREE.Group();g.position.set((a[0]+b[0])/2,0,(a[1]+b[1])/2);g.rotation.y=Math.atan2(dx,dz);scene.add(g);
+ const br=onBridge(g.position.x,g.position.z)?.36:0;flat(bx(w,.1,L+.2,c,0,y+br,0,g));if(extra)for(const sx of[-.7,.7])flat(bx(.15,.12,L+.2,'#5d6d7e',sx,y+.1+br,0,g))}
+const tpts=[];const d0=Math.asin(7/95);for(let i=0;i<=120;i++){const a=-Math.PI/2+d0+i/120*(2*Math.PI-2*d0);tpts.push([Math.cos(a)*95,Math.sin(a)*95])}tpts.push([-7,-140],[0,-146],[7,-140]);
+const LINES={bahn:Object.assign(mkLine(tpts),{name:'Inselbahn',v:15,fast:32,s:0,pause:0,stops:[]}),bus:Object.assign(mkLine(BPTS),{name:'Inselbus',v:10,fast:24,s:40,pause:0,stops:[]})};
+for(let i=1;i<LINES.bahn.p.length;i++)seg3(LINES.bahn.p[i-1],LINES.bahn.p[i],3,'#8b6b4a',.13,1);
+for(let i=1;i<LINES.bus.p.length;i++)seg3(LINES.bus.p[i-1],LINES.bus.p[i],4.6,'#a4aab0',.115,0);
+function stopSign(x,z,txt,c){cy(.08,.08,2.6,'#5d6d7e',x,1.3,z,null,6);bx(.9,.9,.1,c,x,2.7,z);label(txt,c,5.2).position.set(x,4,z)}
+[['Bahnhof Hafen',80],['Bahnhof Reitverein',155],['Bahnhof Bauernhof',-20]].forEach(([n,deg])=>{const a=deg*Math.PI/180,x=Math.cos(a)*90.3,z=Math.sin(a)*90.3;LINES.bahn.stops.push({n,s:nearS(LINES.bahn,Math.cos(a)*95,Math.sin(a)*95),x,z});flat(bx(5,.35,5,'#d9d4c7',x,.18,z));stopSign(x,z,n,'#c0392b')});
+LINES.bahn.stops.push({n:'Bahnhof Schulinsel',s:nearS(LINES.bahn,0,-146),x:0,z:-150});flat(bx(8,.35,3,'#d9d4c7',0,.18,-150));stopSign(3.5,-150,'Bahnhof Schulinsel','#c0392b');
+[['Zuhause',0,-4.5,13],['Bahnhof Hafen',3,19.5,82],['Bauernhof',7,80.5,-27],['Schulinsel',11,0,-137.5],['Hotel',17,-56.5,21]].forEach(([n,i,x,z])=>{LINES.bus.stops.push({n:'Haltestelle '+n,s:LINES.bus.L[i],x,z});stopSign(x,z,'Haltestelle '+n,'#b8860b')});
+LINES.bahn.stops.forEach((st,i)=>spot(st.x,st.z,3.6,'Mit der Inselbahn fahren',()=>lineMenu('bahn',i)));
+LINES.bus.stops.forEach((st,i)=>spot(st.x,st.z,3.6,'Mit dem Inselbus fahren',()=>lineMenu('bus',i)));
+const trainCars=[0,1,2].map(i=>{const g=new THREE.Group();scene.add(g);bx(2.6,2.4,6,i===0?'#c0392b':'#ecf0f1',0,1.5,0,g);bx(2.66,.8,5.2,'#2c3e50',0,2.05,0,g);bx(2.62,.35,6,'#2f6f9f',0,.5,0,g);if(i===0){bx(2.2,.9,.1,'#2c3e50',0,2.05,3.01,g);bx(.5,.3,.1,'#fff6a8',-.7,1,3.02,g);bx(.5,.3,.1,'#fff6a8',.7,1,3.02,g)}return g});
+const lineBus=new THREE.Group();scene.add(lineBus);bx(2.8,2.6,8,'#f5c542',0,1.6,0,lineBus);bx(2.86,.9,7,'#2c3e50',0,2.25,-.2,lineBus);bx(2.4,.9,.1,'#2c3e50',0,2.25,4.01,lineBus);
+for(const [sx,sz] of [[-1.4,-2.6],[1.4,-2.6],[-1.4,2.6],[1.4,2.6]])cy(.55,.55,.4,'#222',sx,.55,sz,lineBus,12).rotation.z=Math.PI/2;const busSign=label('Inselbus','#b8860b',4);
+let rideL=null;
+function placeLine(k){const L=LINES[k];const put=(o,s)=>{const p=lineAt(L,s);o.position.set(p[0],onBridge(p[0],p[1])?.36:0,p[1]);o.rotation.y=p[2]};
+ if(k==='bahn')trainCars.forEach((c,i)=>put(c,L.s-i*6.6));else{put(lineBus,L.s);busSign.position.set(lineBus.position.x,lineBus.position.y+4.3,lineBus.position.z)}}
+function lineTick(k,dt){const L=LINES[k];
+ if(rideL&&rideL.k===k){const a=Math.min(rideL.left,L.fast*dt);L.s+=a;rideL.left-=a;placeLine(k);const v=k==='bahn'?trainCars[0]:lineBus;P.x=v.position.x;P.z=v.position.z;P.rot=v.rotation.y;if(rideL.left<=.001)arriveLine();return}
+ if(L.pause>0)L.pause-=dt;else{let moved=false;for(const st of L.stops){const d=((st.s-L.s)%L.len+L.len)%L.len;if(d>.01&&d<=L.v*dt){L.s+=d;L.pause=4;moved=true;break}}if(!moved)L.s+=L.v*dt}placeLine(k)}
+function lineMenu(k,i){const L=LINES[k],st=L.stops[i];openM(L.name,`<p>Du stehst an der Haltestelle <b>${st.n}</b>. Wohin möchtest du fahren?</p><div class="grid">${L.stops.map((o,j)=>j===i?'':`<button data-j="${j}">${o.n}</button>`).join('')}</div><p><small>Mit dem Inselticket fährst du kostenlos. ${k==='bahn'?'Die Bahn fährt rund um die Insel und über die Brücke zur Schulinsel.':'Der Bus fährt durchs Dorf, zum Hafen, zum Bauernhof, zum Hotel und über die Brücke zur Schulinsel.'}</small></p>`);
+ MB.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{closeM();const t=L.stops[+b.dataset.j];L.s=st.s;L.pause=0;rideL={k,t,left:((t.s-st.s)%L.len+L.len)%L.len};P.mode='line';player.visible=false;followers.forEach(f=>f.visible=false);snap=true;tone(660,.15);tone(880,.2,'sine',.1,.18);toast(`${L.name}: Nächster Halt ${t.n}. Bitte einsteigen!`)})}
+function arriveLine(){const t=rideL.t;LINES[rideL.k].pause=4;rideL=null;P.mode='walk';P.x=t.x;P.z=t.z+(t.z<-130?2:0);player.visible=true;followers.forEach((f,i)=>{f.visible=true;f.position.set(P.x+1+i,f.userData.arms?.1:0,P.z+1)});snap=true;ding();toast(`${t.n}! Bitte aussteigen.`)}
+function nearestStop(){let b=null,bd=1e9;for(const k in LINES)for(const st of LINES[k].stops){const d=Math.hypot(P.x-st.x,P.z-st.z);if(d<bd){bd=d;b=st}}return b}
+
+/* ================= Schulen, Klassenkameraden ================= */
+Object.assign(WORKP,{nordschule:[0,6],schule:[0,4],arzt:[4,4]});
+const WANDER={hotel:[-13,13,-1,9],reithalle:[-12,12,-7,7],schule:[-7,7,-4,5],nordschule:[-10,10,-6,7],arzt:[-9,9,0,6]};
+const PLACE={hotel:'im Hotel Silbermöwe',reithalle:'in der Reithalle',schule:'in der Grundschule',nordschule:'in der Inselschule Nord (Schulinsel)',arzt:'im Krankenhaus'};
+const SCHOOLOF={Jonas:'nordschule',Lena:'nordschule',Mia:'schule',Paul:'schule'},SCHOOLT=240;
+function areasOf(o){const n=o.userData.name;if(dayT<SCHOOLT&&SCHOOLOF[n])return{[SCHOOLOF[n]]:10,house:1};return o.userData.ai.areas}
+defInt('nordschule','Inselschule Nord',26,18,'#c9b8a0','#e8f0ff',I=>{fp(I,'board',0,-8.8,0,'#2f5d50',6);fp(I,'desk',-8,-6.5,0,'#b08155');fp(I,'shelf',10,-8.5,0,'#ffffff');fp(I,'plant',-12,7.5);fp(I,'plant',12,-7.5);
+ for(let r=0;r<3;r++)for(let c=0;c<4;c++){const x=-6.6+c*4.4,z=-3.5+r*3.2;fp(I,'table',x,z,0,'#d9b27a',1.6,.9);fp(I,'chair',x,z+.75,Math.PI);if(r<2&&R()<.65)ip(I,'',{shirt:pick(['#ff6b4a','#22a6b3','#f5c542','#e84393','#00b894']),pants:'#3b5b92',hair:pick(HAIR).c,tail:R()<.5,s:.88},x,z+.8,Math.PI,true,false)}
+ ip(I,'Frau Lindner',{shirt:'#00a8a8',pants:'#2d3436',hair:'#6b4226',tail:1,s:1.05},-4,-7.2,0)});
+ispot('nordschule',2.2,3.9,1.5,'Auf deinen Platz setzen',()=>school('Frau Lindner'));
+ispot('nordschule',-4,-5.8,1.8,'Mit Frau Lindner reden',()=>say('Frau Lindner','Willkommen in der Inselschule Nord! Dein Platz ist in der letzten Reihe. Jonas und Lena gehen hier auch hin – in die großen Klassen.'));
+const CLINES=['Hast du die Mathe-Hausaufgaben? Ich hab Nummer 3 nicht verstanden.','Spielen wir in der Pause Fangen?','Ich hab am Wochenende ein Pony gestreichelt!','Bist du heute mit dem Bus oder mit der Bahn gekommen?','Frau Lindner hat heute gute Laune!','Kommst du nachher mit an den Strand?','Ich durfte gestern im Hotel Silbermöwe Pfannkuchen essen!'];
+['Hannah','Leon','Mila','Finn','Ella','Noah'].forEach(n=>{const o=person({shirt:pick(['#ff6b4a','#22a6b3','#f5c542','#e84393','#00b894','#6c5ce7']),pants:pick(['#3b5b92','#2d3436','#d8c9a3']),hair:pick(HAIR).c,tail:R()<.5,s:.86+R()*.08});o.userData.name=n;o.userData.lab=label(n,'#2f6f9f',3);fam[n]=o;aiSetup(o,1.8,{nordschule:1});
+ dyn(()=>fam[n],2.2,'Mit '+n+' reden',()=>{openM(n,`<div class="say"><b>${n}:</b> ${pick(CLINES)}</div><div class="row"><button class="big" id="c1">Zusammen spielen</button><button id="c2">Tschüss!</button></div>`);$('#c1').onclick=()=>memory(n);$('#c2').onclick=closeM})});
+
+/* ================= Hotelkinder Anna und Max ================= */
+[['Anna',{shirt:'#ff7f50',pants:'#d8c9a3',hair:'#6b4226',tail:1,s:.62}],['Max',{shirt:'#22a6b3',pants:'#3b5b92',hair:'#e8c872',s:.64}]].forEach(([n,lk])=>{const o=person(lk);o.userData.name=n;o.userData.lab=label(n,'#2f6f9f',3);fam[n]=o;aiSetup(o,2.6,{hotel:4,reithalle:5,out:3});
+ dyn(()=>fam[n],2.2,'Mit '+n+' reden',()=>say(n,pick(['Wir wohnen im Hotel Silbermöwe! Und heute hab ich Reitstunde bei Lena!','Dürfen Mia und Paul mit uns spielen?','Eure Insel ist die schönste der Welt!','Lena hat gesagt, ich reite schon richtig gut!'])))});
+
+/* ================= Oma und Opa ================= */
+npc('Oma',LOOK.Oma,5000,5000,0,'#8e44ad');npc('Opa',{shirt:'#636e72',pants:'#2d3436',hair:'#dfe6e9',s:1.06},5003,5000,0,'#8e44ad');
+['Oma','Opa'].forEach(n=>{aiSetup(fam[n],2.1,{house:6,out:2});fam[n].userData.away=true;fam[n].visible=false;fam[n].userData.lab.visible=false;dyn(()=>fam[n],2.4,'Mit '+n+' reden',()=>grandTalk(n),()=>!fam[n].userData.away&&fam[n].userData.busy!=='door')});
+const famNow=()=>FAM.concat(['Oma','Opa'].filter(n=>!fam[n].userData.away));
+const pron=n=>['Lena','Mia','Lotta','Oma','Mama','Anna','Emma','Sophie'].includes(n)?'sie':'ihn';
+let grandT=0;
+function grandShow(n){const o=fam[n];o.userData.away=false;o.visible=true;o.userData.lab.visible=true}
+function grandHide(n){const o=fam[n];unfollow(o);o.userData.away=true;o.userData.busy=null;o.visible=false;o.userData.lab.visible=false;o.position.set(5000+(n==='Opa'?3:0),.1,5000);labFix(o)}
+function grandArrive(names,overnight){S.visit={until:S.day+(overnight?1:0),money:false,cake:false,bird:false,who:names};grandT=0;names.forEach(n=>{grandShow(n);const o=fam[n];release(o);o.position.set(...HW('E').slice(0,1),.1,HW('E')[1]);const p=HW('E');o.position.set(p[0]+(n==='Opa'?1:0),.1,p[1]);o.userData.ai.at='E';o.userData.ai.steps=[{room:'W'},{wait:8}]});save()}
+function grandLeave(){['Oma','Opa'].forEach(n=>{if(!fam[n].userData.away)grandHide(n)});S.visit=null;save()}
+function grandTalk(n){if(n==='Oma'){openM('Oma',`<div class="say"><b>Oma:</b> ${pick(['Na, mein Schatz? Komm her, lass dich drücken!','Du bist schon wieder gewachsen!','Hast du Hunger? Oma hat Kekse dabei!'])}</div><div class="grid"><button id="o1">Mit Oma Kuchen backen</button><button id="o2" class="big">Ausflug mit Oma</button><button id="o3">Oma, erzähl was von früher!</button>${S.visit&&!S.visit.money?'<button id="o4">Hast du Taschengeld für mich?</button>':''}</div>`);
+  $('#o1').onclick=bakeCake;$('#o2').onclick=omaTrip;$('#o3').onclick=()=>say('Oma',pick(['Als ich klein war, gab es auf der Insel noch keine Bahn. Wir sind mit dem Pferdewagen zur Schule gefahren!','Dein Papa ist als Kind mal in den Teich gefallen – mit Sonntagsanzug!','Früher hatten wir eine Kuh, die hieß Berta. Die hat immer meine Wäsche gefressen!']),'Haha!');
+  const o4=$('#o4');if(o4)o4.onclick=()=>{S.visit.money=true;say('Oma','Aber nicht alles für Süßigkeiten ausgeben, hihi!','Danke, Oma!');coin(15,'Taschengeld von Oma')}}
+ else{openM('Opa',`<div class="say"><b>Opa:</b> ${pick(['Moin moin! Na, alles klar bei dir?','Hilfst du deinem alten Opa ein bisschen?','Ich hab mein Werkzeug dabei!'])}</div><div class="grid"><button id="p1">Mit Opa ein Vogelhaus bauen</button><button id="p2">Mit Opa am Teich angeln</button><button id="p3">Opa, erzähl was!</button></div>`);
+  $('#p1').onclick=birdHouse;$('#p2').onclick=()=>{MB.innerHTML='<p class="emo">🎣</p><div class="say"><b>Opa:</b> Psst, ganz still sitzen… Da! Ein Fisch! Den setzen wir wieder in den Teich.</div>';okBtn('Toll!');if(!S.once.opaFish){S.once.opaFish=1;addPondFish();S.pond++;save();star(1,'Mit Opa geangelt')}};
+  $('#p3').onclick=()=>say('Opa',pick(['Die Brücke zur Schulinsel hab ich damals mitgebaut!','Ich bin früher mit dem Boot bis zur Nachbarinsel gerudert – sechs Stunden!','Weißt du, warum Seehunde so dick sind? Damit sie im kalten Wasser nicht frieren!']),'Wow!')}}
+function orderGame(title,who,steps,done){let k=0;const draw=()=>{MB.innerHTML=`<div class="say"><b>${who}:</b> ${k?'Super! Und jetzt?':'Was machen wir zuerst?'}</div><div class="bar"><i style="width:${k/steps.length*100}%"></i></div><div class="grid" style="margin-top:10px">${shuf(steps).map(s=>`<button data-s="${s}" ${steps.indexOf(s)<k?'disabled class="sel"':''}>${s}</button>`).join('')}</div>`;
+ MB.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{if(b.dataset.s===steps[k]){k++;tone(500+k*70,.1,'triangle');if(k===steps.length){ding();done()}else draw()}else{oops();toast(who+': Erst '+steps[k]+'!')}})};openM(title,'');draw()}
+function bakeCake(){orderGame('Kuchen backen','Oma',['Mehl abwiegen','Eier aufschlagen','Zucker und Butter dazu','Teig rühren','In den Ofen schieben'],()=>{MB.innerHTML='<p class="emo">🎂</p><div class="say"><b>Oma:</b> Mmmh, wie das duftet! Den essen wir alle zusammen zum Abendessen.</div>';okBtn('Lecker!');if(S.visit&&!S.visit.cake){S.visit.cake=true;S.once.cake=1;star(2,'Kuchen gebacken')}})}
+function birdHouse(){orderGame('Vogelhaus bauen','Opa',['Bretter absägen','Wände zusammennageln','Dach draufsetzen','Bunt anmalen','Im Garten aufhängen'],()=>{MB.innerHTML='<p class="emo">🐦🏠</p><div class="say"><b>Opa:</b> Prima gemacht! Bald zieht da eine Meise ein.</div>';okBtn('Juhu!');if(S.visit&&!S.visit.bird){S.visit.bird=true;star(2,'Vogelhaus gebaut')}})}
+function omaTrip(){const T=[['Zoo auf dem Festland','Mit der Bahn ging es zum Hafen, dann mit der Fähre rüber. Ihr habt Giraffen gefüttert, und Lotta hat einen Pinguin nachgemacht!'],['Eis essen im Dorf','Oma hat jedem drei Kugeln gekauft. Paul hatte am Ende Schokolade bis zu den Ohren!'],['Picknick am Strand','Mit Decke, Saft und Omas Keksen. Ihr habt eine riesige Sandburg gebaut.'],['Untersuchung beim Kinderarzt','Dr. Weiß hat dich abgehört und gemessen: Alles gesund! Du hast einen Sticker bekommen.']];
+ openM('Ausflug mit Oma',`<div class="say"><b>Oma:</b> Ich nehme Mia, Paul und Lotta mit. Kommst du auch mit? Wohin wollen wir?</div><div class="grid">${T.map((t,i)=>`<button data-i="${i}">${t[0]}</button>`).join('')}</div>`);
+ MB.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const t=T[+b.dataset.i];MB.innerHTML=`<p>Ihr zieht los…</p><div class="bar"><i id="tb" style="transition:width 2.2s linear"></i></div>`;setTimeout(()=>{const x=$('#tb');if(x)x.style.width='100%'},50);
+  setTimeout(()=>{if(MOD.hidden)return;const card=`Tag ${S.day}: Ausflug mit Oma – ${t[0]}. ${t[1]}`;S.cards.push(card);save();MB.innerHTML=`<p class="emo">📸</p><div class="say">${t[1]}</div><p>Eine neue Postkarte hängt an der Wand im Flur.</p>`;okBtn('Schön war’s!');if(!S.once.trip){S.once.trip=1;star(2,'Ausflug mit Oma')}},2600)})}
+function grandTick(dt){const o=fam.Oma;if(o.userData.away||!S.visit)return;grandT+=dt;
+ if(grandT>90&&Math.floor((grandT-dt)/100)!==Math.floor(grandT/100)&&!o.userData.busy&&!blocked(o)){const kids=['Mia','Paul','Lotta'].filter(n=>!blocked(fam[n])&&!fam[n].userData.busy&&!(dayT<SCHOOLT&&SCHOOLOF[n]));if(!kids.length)return;const ks=shuf(kids).slice(0,1+Math.floor(R()*2));
+  const A=pick([['zum Spielplatz',-2,17],['zum Teich, Enten füttern',-12,-30],['ein Eis essen',-18,51],['zum Strand',20,100],['zur Untersuchung ins Krankenhaus',null,null]]);
+  [o,...ks.map(n=>fam[n])].forEach((x,i)=>{release(x);const cur=areaOf(x);const s=cur==='out'?[]:transit(cur,A[1]===null?'arzt':'out');if(A[1]===null&&cur==='out')s.push(...transit('out','arzt'));if(A[1]!==null)s.push({x:A[1]+i,z:A[2]+(i%2)});s.push({wait:35});x.userData.ai.steps=s});
+  const txt=`Oma geht mit ${ks.join(' und ')} ${A[0]}.`;if(R()<.5)incoming('Oma',txt+' Komm doch nach, wenn du magst!');else toast(txt)}
+ if(S.visit.until===S.day&&grandT>420&&MOD.hidden){toast('Oma: Tschüss, ihr Lieben! Bis bald!');grandLeave()}}
+
+/* ================= Klingel und Besuch ================= */
+let bell=null,guest=null;
+function dingdong(){if(S.loud===false){toast('Dein Handy vibriert… brrr');return}tone(784,.5,'sine',.14);tone(622,.7,'sine',.14,.45)}
+function doorbell(kind){if(bell||P.mode!=='walk')return;kind=kind||wpick({oma:5,omaopa:2,friend:4,hotel:3});let who;
+ if(kind==='oma'||kind==='omaopa'){if(!fam.Oma.userData.away)kind='friend';else who=kind==='oma'?['Oma']:['Oma','Opa']}
+ if(kind==='friend')who=[pick(FRIENDS.filter(n=>!(party&&party.who===n)))];if(kind==='hotel')who=['Anna','Max'].filter(n=>!blocked(fam[n]));if(!who||!who.length)return;
+ who.forEach((n,i)=>{const o=fam[n];if(o.userData.ai)release(o);if(n==='Oma'||n==='Opa')grandShow(n);o.userData.busy='door';if(o.userData.ai)o.userData.ai.steps=[];o.position.set(HOUSEDOOR[0]-1+i*1.4,.1,HOUSEDOOR[1]+1.6);o.rotation.y=Math.PI;swing(o,0);fixLab(o)});
+ bell={who,kind,t:0,rings:1};dingdong();(S.chats['Türklingel']=S.chats['Türklingel']||[]).push({t:`🔔 Es hat geklingelt! Vor der Tür: ${who.join(' und ')}`,new:1});save();hud();
+ toast(`🔔 Ding-dong! Es klingelt an der Haustür (${who.join(' und ')}).`)}
+function bellTick(dt){if(!bell)return;bell.t+=dt;if(bell.t>45*bell.rings&&MOD.hidden){bell.rings++;if(bell.rings<=3){dingdong();toast('🔔 Es klingelt nochmal! Mach doch die Tür auf.')}else{const w=bell.who;bell=null;
+ w.forEach(n=>{const o=fam[n];if(n==='Oma'||n==='Opa')grandHide(n);else if(o.userData.ai)release(o);else{o.userData.busy=null;goHome(o)}});incoming(w[0],w[0]==='Oma'?'Ich stand vor eurer Tür, aber keiner hat aufgemacht. Ich komme ein andermal wieder!':'Schade, keiner hat aufgemacht. Bis morgen!')}}}
+function openDoor(){const b=bell;bell=null;tone(400,.15,'triangle');const w=b.who;
+ if(b.kind==='oma'||b.kind==='omaopa'){grandArrive(w,b.kind==='omaopa'&&R()<.6);say('Oma',w.length>1?'Hallo, mein Schatz! Opa und ich bleiben ein bisschen. Wo sind denn die Kleinen?':'Hallo, mein Schatz! Ich hab Zeit mitgebracht. Was machen wir heute?','Hallo Oma!');return}
+ if(b.kind==='hotel'){const kids=['Mia','Paul'].filter(n=>!blocked(fam[n])&&!fam[n].userData.busy);w.concat(kids).forEach((n,i)=>{const o=fam[n];release(o);const s=areaOf(o)==='house'?transit('house','out'):[];s.push({x:-2+i,z:17+(i%2)},{wait:40});o.userData.ai.steps=s});
+  say(w[0],kids.length?`Hallo! Dürfen ${kids.join(' und ')} mit uns spielen? Wir gehen zum Spielplatz!`:'Hallo! Ist jemand zum Spielen da? Schade… dann gehen wir zu Lena in die Reithalle!','Viel Spaß!');return}
+ const n=w[0],o=fam[n];o.userData.busy=null;guest={n,t:0};follow(o,{gap:2.2,sp:9});say(n,pick(['Hi! Hast du Zeit? Ich wollte dich besuchen!','Hallo! Mir war langweilig – darf ich reinkommen?','Überraschung! Wollen wir was zusammen machen?']),'Komm rein!')}
+function guestTick(dt){if(!guest)return;guest.t+=dt;if(guest.t>240&&MOD.hidden){const o=fam[guest.n];toast(`${guest.n}: Ich muss jetzt nach Hause. Tschüss!`);goHome(o);o.userData.busy=null;guest=null}}
+
+/* ================= Aufpassen: Was machen wir? ================= */
+const SACT=[
+ ['Komm einfach mit',n=>{closeM();toast(`${n}: Okay, ich lauf dir einfach hinterher!`)}],
+ ['Zum Spielplatz',n=>goAct(n,-2,17,'zum Spielplatz',()=>{say(n,'Schaukeln! Höher, höher! Und jetzt die Rutsche!','Juhu!');kidsWin(n)})],
+ ['Muscheln suchen am Strand',n=>goAct(n,22,104,'an den Strand',()=>{addInv('Muschel',2);say(n,'Guck mal, zwei Muscheln! Eine ist für dich!','Danke!');kidsWin(n)})],
+ ['Schwimmen gehen',n=>{closeM();setGoal({x:30,z:104,l:'Mit '+n+' schwimmen gehen'});toast(`${n}: Jaaa! Aber du passt auf mich auf, ja?`)}],
+ ['Boot fahren',n=>{closeM();setGoal({x:0,z:112,l:'Mit '+n+' zum Boot'});toast(`${n}: Ich will vorne sitzen!`)}],
+ ['Tiere streicheln',n=>goAct(n,25,-22,'zu den Tieren',()=>{say(n,'Sternchen hat mich angestupst! Und die Esel sind so flauschig!','Süß!');kidsWin(n)})],
+ ['Eis essen (2 Münzen)',n=>{if(S.coins<2){toast('Nicht genug Münzen.');return}S.coins-=2;save();hud();say(n,'Mmmh, Erdbeereis! Du bist die/der Beste!','Lecker!');kidsWin(n)}],
+ ['Memory spielen',n=>memory(n)],
+ ['Bahn fahren',n=>{closeM();const st=nearestStop();setGoal({x:st.x,z:st.z,l:'Mit '+n+' zur '+st.n});toast(`${n}: Tschu-tschu! Ich will Bahn fahren!`)}],
+ ['Nach Hause bringen',n=>{closeM();endSitter()}]];
+function sitterAsk(){if(!sitter)return;const n=sitter.n;openM(n,`<div class="say"><b>${n}:</b> ${pick(['Was machen wir jetzt?','Mir ist langweilig! Was machen wir?','Duuu? Was spielen wir?'])}</div><div class="grid">${SACT.map((a,i)=>`<button data-i="${i}">${a[0]}</button>`).join('')}</div>`);MB.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>SACT[+b.dataset.i][1](n))}
+function goAct(n,x,z,l,done){closeM();sitter.goal={x,z,done};setGoal({x,z,l:'Mit '+n+' '+l});toast(`${n}: Au ja! Komm, wir gehen ${l}!`)}
+function startSitter(n,ask){if(sitter)return;sitter={n,t:0,ask:60};const o=fam[n];if(o.userData.ai)release(o);follow(o,{gap:2.2,sp:9});if(ask)setTimeout(()=>{if(MOD.hidden)sitterAsk()},500)}
+function sitterTick(dt){if(!sitter)return;sitter.t+=dt;const n=sitter.n,o=fam[n];
+ if(sitter.goal&&MOD.hidden&&Math.hypot(P.x-sitter.goal.x,P.z-sitter.goal.z)<7&&Math.hypot(o.position.x-sitter.goal.x,o.position.z-sitter.goal.z)<10){const g=sitter.goal;sitter.goal=null;setGoal(null);g.done()}
+ if(P.mode==='swim'&&followers.includes(o)){sitter.swim=(sitter.swim||0)+dt;if(sitter.swim>25&&!sitter.swam){sitter.swam=1;star(2,`Mit ${n} geschwommen`);kidsWin(n);toast(`${n}: Juhuu! Ich kann schon fast alleine schwimmen!`)}}
+ if(P.mode==='boat'&&o.userData.inBoat&&Math.hypot(P.x,P.z)>125&&!sitter.boated){sitter.boated=1;star(2,`Bootsfahrt mit ${n}`);kidsWin(n);toast(`${n}: Wir sind mitten auf dem Meer! Guck mal, Fische!`)}
+ if(MOD.hidden&&P.mode==='walk'&&!sitter.goal){sitter.ask-=dt;if(sitter.ask<=0){sitter.ask=60+R()*30;sitterAsk()}}
+ if(sitter.t>320&&MOD.hidden&&!sitter.goal&&P.mode==='walk')endSitter()}
+function callAsk(n){const q=pick([['Gehst du mit mir schwimmen? Bitte, bitte! Alleine darf ich nicht!','Schwimmen gehen'],['Fährst du mit mir Boot? Ich darf nicht alleine fahren!','Boot fahren'],['Spielst du mit mir? Mir ist sooo langweilig!','Komm einfach mit']]);ring();
+ openM('Anruf',`<p style="text-align:center;font-size:22px"><b>${n}</b> ruft an…</p><div class="say"><b>${n}:</b> ${q[0]}</div><div class="row"><button class="big" id="y">Ja, ich komme!</button><button id="nn">Nein, gerade nicht</button></div>`);
+ $('#y').onclick=()=>{closeM();startSitter(n,false);const a=SACT.find(x=>x[0]===q[1]);a[1](n);toast(`${n} kommt zu dir gelaufen!`)};$('#nn').onclick=()=>{closeM();toast(`${n}: Menno! Immer bist du beschäftigt!`)}}
+
+/* ================= Besuch in meinem Zimmer ================= */
+let visitor=null;const OWN={Jonas:'jo',Lena:'le',Mia:'mi',Paul:'pa',Lotta:'lo'};
+const VQ={Jonas:['Kann ich mir dein Ladekabel leihen?','Hast du meine Kopfhörer gesehen?'],Lena:['Darf ich mir deinen Pulli leihen?','Kommst du nachher mit in die Reithalle?'],Mia:['Malst du mit mir ein Bild?','Darf ich ein bisschen bei dir bleiben?'],Paul:['Spielst du mit mir Autos?','Guck mal, ich hab einen Käfer gefangen!'],Lotta:['Darf ich mit deinem Kuschelpferd spielen?','Liest du mir was vor?']};
+const LABER=['Und weißt du was? Heute hat Bello… und dann… und dann hat Minka…','Und dann hab ich gesagt… und dann hat sie gesagt… und dann…','Ich erzähl dir mal von meinem Traum: Da war ein Einhorn, und das konnte Fahrrad fahren, und dann…'];
+function inMyRoom(){if(P.in!=='house')return false;const I=INT.house,x=P.x-I.ox,z=P.z-I.oz;return x>-24&&x<-15&&z>-6&&z<4}
+function roomVisit(){if(visitor)return;const c=['Jonas','Lena','Mia','Paul','Lotta'].filter(n=>!blocked(fam[n])&&!fam[n].userData.busy&&!sitterIs(n));if(!c.length)return;const n=pick(c),o=fam[n];visitor=n;release(o);o.userData.busy='visit';const ai=o.userData.ai;
+ if(areaOf(o)!=='house'){const p=HW('a');o.position.set(p[0],.1,p[1]);ai.at='a'}
+ ai.steps=[{room:'me'},{fn:x=>{x.userData.ai.steps=[{x:P.x+1.2,z:P.z+.6},{fn:y=>{y.rotation.y=Math.atan2(P.x-y.position.x,P.z-y.position.z);if(MOD.hidden&&inMyRoom())visitTalk(n);else{visitor=null;release(y)}}}]}}];
+ tone(500,.1);tone(420,.12,'sine',.1,.15);toast(`Klopf, klopf! ${n} kommt in dein Zimmer.`)}
+function visitTalk(n,lab){const o=fam[n];if(!lab&&R()<.5)return labern(n,0);
+ openM(n+' ist in deinem Zimmer',`<div class="say"><b>${n}:</b> ${lab?'…und deshalb wollte ich fragen: ':''}${pick(VQ[n])}</div><div class="grid"><button data-v="ja">Na klar!</button><button data-v="musik">Zusammen Musik hören</button><button data-v="kissen">Kissenschlacht!</button><button data-v="malen">Bilder malen</button><button data-v="lesen">Geschichte vorlesen</button><button data-v="raus">„Raus hier, ich will allein sein!“</button><button data-v="mama">„Raus! Ich sag’s Mama!“</button></div>`);
+ const T={ja:'Danke! Du bist echt lieb!',musik:'Ihr hört zusammen „Inselsommer“ und tanzt durchs Zimmer.',kissen:'PAFF! Die Federn fliegen durchs ganze Zimmer. Ihr lacht euch kaputt!',malen:'Ihr malt zusammen ein riesiges Bild von der Insel mit allen Tieren.',lesen:'Du liest eine Geschichte von einem Pony, das fliegen kann. Ganz gemütlich!'};
+ MB.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const v=b.dataset.v;
+  if(v==='raus'){closeM();toast(`${n}: Pff, okay… Dann geh ich halt.`);leaveRoom(n,false);return}
+  if(v==='mama'){closeM();toast('Du schreibst Mama eine Nachricht…');(S.chats.Mama=S.chats.Mama||[]).push({t:`${n} nervt in meinem Zimmer!`,me:1});setTimeout(()=>{incoming('Mama',`Ich rede mit ${n}! ${n} bekommt Ärger und muss jetzt eine Weile in ${n==='Lena'||n==='Mia'||n==='Lotta'?'ihr':'sein'} Zimmer.`);leaveRoom(n,true)},1500);return}
+  if(v==='musik'){playSong(0);setTimeout(stopSong,8000)}
+  MB.innerHTML=`<div class="say">${T[v]}</div>`;okBtn('Schön!');if(!S.once['vis'+n]){S.once['vis'+n]=1;star(1,'Zeit mit '+n)}if(['Mia','Paul','Lotta'].includes(n))taskDone('kleine');setTimeout(()=>leaveRoom(n,false),25000)})}
+function labern(n,k){openM(n+' ist in deinem Zimmer',`<div class="say"><b>${n}:</b> ${LABER[k%LABER.length]}</div><div class="grid"><button id="l1">„Mhm…“ (weiter zuhören)</button><button id="l2">„Komm zum Punkt!“</button><button id="l3">„Raus jetzt!“</button><button id="l4">„Raus! Ich sag’s Mama!“</button></div>`);
+ $('#l1').onclick=()=>k<2?labern(n,k+1):visitTalk(n,true);$('#l2').onclick=()=>visitTalk(n,true);$('#l3').onclick=()=>{closeM();toast(`${n}: Mann, du bist gemein! *Tür knallt*`);leaveRoom(n,false)};
+ $('#l4').onclick=()=>{closeM();toast('Du schreibst Mama…');setTimeout(()=>{incoming('Mama',`${n}, du sollst deine Geschwister nicht so vollquatschen! Ab in dein Zimmer!`);leaveRoom(n,true)},1500)}}
+function leaveRoom(n,trouble){const o=fam[n];if(visitor===n)visitor=null;if(o.userData.busy!=='visit')return;release(o);if(trouble){o.userData.busy='aerger';o.userData.ai.steps=[{room:OWN[n]},{wait:60},{fn:x=>{x.userData.busy=null}}]}else o.userData.ai.steps=[{room:'a'},{room:pick(['W','sp','K'])},{wait:5}]}
+
+/* ================= Wecken am Morgen ================= */
+const SLEEP={Jonas:[0,-3.5,1.0],Lena:[-7.5,-3.5,1.0],Mia:[-22.5,-17,1.0],Paul:[-13.5,-17,1.0],Lotta:[-4.8,-16.5,.95]};
+function putToBed(n){const o=fam[n],b=SLEEP[n],p=hw(b[0],b[1]+1.1*o.scale.x);release(o);o.userData.busy='sleep';o.userData.ai.steps=[];o.position.set(p[0],b[2],p[1]);o.rotation.set(-Math.PI/2,0,0);o.userData.ai.at=OWN[n];labFix(o)}
+function wakeKid(n){const W=[['Sanft an der Schulter rütteln',.12],['Den Vorhang aufziehen',.25],['Kitzeln',.35],['Laut „AUFSTEHEN!“ rufen',.65],['Mit einem kalten Waschlappen',.85]];
+ openM(n+' wecken',`<div class="say"><b>${n}:</b> Zzzz… chrrr…</div><p>${n} schläft tief und fest. Wie weckst du ${pron(n)}?</p><div class="grid">${W.map((w,i)=>`<button data-i="${i}">${w[0]}</button>`).join('')}</div>`);
+ MB.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const w=W[+b.dataset.i];const o=fam[n];release(o);o.rotation.x=0;o.userData.ai.steps=[{wait:6}];wokeUp(n);
+  if(R()<w[1])wakeFight(n);else{MB.innerHTML=`<div class="say"><b>${n}:</b> ${pick(['Mmmh… guten Morgen…','Ist schon Morgen? Okay…','Noch fünf Minuten… na gut, ich steh auf.'])}</div>`;okBtn('Guten Morgen!')}})}
+function wokeUp(n){const w=S.once.wake;if(!w||w.done.includes(n))return;w.done.push(n);coin(5,`${n} geweckt`);pill(`Wecken: ${w.done.length}/${w.list.length}`);if(w.done.length===w.list.length)setTimeout(()=>{pill();coin(5,'Alle geweckt – Bonus');star(1);toast('Mama: Danke, mein Schatz! Alle sind wach.')},1500);save()}
+function wakeFight(n){oops();MB.innerHTML=`<div class="say"><b>${n}:</b> ${pick(['Lass mich in RUHE! Ich will schlafen!','Spinnst du?! Das war voll gemein!','Geh raus aus meinem Zimmer!'])}</div><p>${n} ist richtig wütend. Was machst du?</p><div class="grid"><button id="w1">„Sorry, aber Mama hat gesagt…“</button><button id="w2">„Selber schuld, du Schlafmütze!“</button><button id="w3" class="big">Einfach weglaufen</button></div>`;
+ $('#w1').onclick=()=>{MB.innerHTML=`<div class="say"><b>${n}:</b> ${pick(['Hmpf. Na gut.','Okay… aber nächstes Mal leiser!'])}</div>`;okBtn()};
+ $('#w2').onclick=()=>{MB.innerHTML=`<div class="say"><b>${n}:</b> Na warte! Das sag ich Mama!</div><p>Jetzt habt ihr richtig Streit. Lauf lieber schnell weg!</p>`;okBtn('Weglaufen!')};
+ $('#w3').onclick=()=>{closeM();toast('Du rennst lachend aus dem Zimmer.')}}
+
+/* ================= Hotel Silbermöwe: Laufband-Service ================= */
+const DISH=[['Pfannkuchen','#f5c542'],['Rührei','#fff176'],['Müsli','#c9a37a'],['Croissant','#e0a050'],['Obstsalat','#e0453a'],['Toast mit Käse','#f0d9b5'],['Kakao','#6b4226']];
+let SERVE=null;
+function plateMesh(c){const g=new THREE.Group();cy(.38,.32,.06,'#ffffff',0,0,0,g,14);sp(.22,c,0,.1,0,g).scale.y=.5;return g}
+function serveStart(){const I=INT.hotel;if(P.in!=='hotel'||!I.guests){toast('Das geht im Hotel am Laufband.');return}closeM();const gs=shuf(I.guests).slice(0,5);const ds=shuf(DISH);gs.forEach((g,i)=>g.dish=ds[i][0]);
+ I.guests.forEach(g=>{if(g.done){scene.remove(g.done);g.done=null}});SERVE={q:gs.map((g,i)=>({g,d:ds[i]})),i:0,err:0,tries:0,plate:null,carry:null,phase:'cook',t:0};toast('Köchin Rosa: Achtung, gleich kommt der erste Teller aufs Laufband!');servePlate()}
+function servePlate(){const o=SERVE.q[SERVE.i];const I=INT.hotel;const m=plateMesh(o.d[1]);m.position.set(I.ox+13,1.1,I.oz+9.2);scene.add(m);SERVE.plate=m;SERVE.phase='belt';SERVE.tries=0;pill(`Laufband: ${o.d[0]} kommt…`)}
+function serveTick(dt){if(!SERVE)return;if(P.in!=='hotel'){if(SERVE.carry)player.remove(SERVE.carry);if(SERVE.plate)scene.remove(SERVE.plate);SERVE=null;pill();return}const I=INT.hotel;
+ if(SERVE.phase==='belt'){SERVE.plate.position.z-=2.4*dt;if(SERVE.plate.position.z<=I.oz-1.2){SERVE.phase='ready';pill(`Teller wartet am Laufband: ${SERVE.q[SERVE.i].d[0]}`);tone(1000,.08)}}}
+function serveTake(){const o=SERVE.q[SERVE.i];scene.remove(SERVE.plate);const m=plateMesh(o.d[1]);m.position.set(0,1.45,.6);player.add(m);SERVE.carry=m;SERVE.plate=null;SERVE.phase='carry';pill(`Du trägst: ${o.d[0]} – wem gehört das? Frag die Gäste!`)}
+function serveAsk(g){const o=SERVE.q[SERVE.i];
+ if(g===o.g){player.remove(SERVE.carry);SERVE.carry=null;const m=plateMesh(o.d[1]);m.position.set(g.tx,1.0,g.tz);scene.add(m);g.done=m;ding();toast(`${g.name}: Ja, das ist meins! Danke schön!`);coin(1);SERVE.i++;
+  if(SERVE.i>=SERVE.q.length){pill();const e=SERVE.err;SERVE=null;star(2,'Alle Gäste bedient');taskDone('hotel');addReview(5-Math.min(2,Math.floor(e/2)));say('Köchin Rosa','Super gemacht! Alle Gäste haben ihr Frühstück.','Gern!')}else{SERVE.phase='cook';setTimeout(()=>{if(SERVE)servePlate()},1200)}}
+ else{SERVE.err++;SERVE.tries++;oops();toast(`${g.name}: Nein, das ist nicht meins. Ich hatte ${g.dish||'nichts'} bestellt.`);if(SERVE.tries>=3)toast(`Köchin Rosa ruft: Das ${o.d[0]} ist für ${o.g.name}!`)}}
+
+/* ================= Krankenhaus, Verletzungen, neues Baby ================= */
+function riskTick(dt){if(P.mode==='ride'&&moving>.8&&!P.hurt&&R()<dt*.004){const h=riding;rideOut();P.hurt=true;setGoal({x:DOOR.arzt[0],z:DOOR.arzt[1],l:'Ins Krankenhaus (du bist verletzt)'});openM('Autsch!',`<p class="emo">🤕</p><p>${esc(h.userData.name)} hat gescheut und du bist vom Pferd gefallen! Dein Arm tut weh. Geh ins Krankenhaus zu Dr. Weiß.</p>`);okBtn('Okay…')}
+ if(P.hurt&&!P.in)pill('Du bist verletzt – geh ins Krankenhaus!')}
+function hurtSelf(){if(P.hurt||P.mode!=='walk')return;P.hurt=true;setGoal({x:DOOR.arzt[0],z:DOOR.arzt[1],l:'Ins Krankenhaus (du bist verletzt)'});openM('Autsch!',`<p class="emo">🤕</p><p>${pick(['Du bist über einen Stein gestolpert und hast dir das Knie aufgeschlagen!','Du bist ausgerutscht und hast dir den Fuß verknackst!','Du hast dich an einem Zaun geschnitten!'])} Geh schnell ins Krankenhaus.</p>`);okBtn('Aua…')}
+function treatMe(){orderGame('Krankenhaus','Dr. Weiß',['Wunde ansehen','Wunde säubern','Verband anlegen','Tapferkeits-Sticker'],()=>{P.hurt=false;pill();setGoal(null);MB.innerHTML='<p class="emo">🩹</p><div class="say"><b>Dr. Weiß:</b> So, alles verbunden. Du warst sehr tapfer!</div>';okBtn('Danke!');star(1)})}
+function vetPet(){const e=EM;orderGame('Beim Tierarzt','Dr. Berg',['Verletzung ansehen','Salbe drauf','Verband anlegen','Leckerli zur Belohnung'],()=>{goHome(e.o);endEM();MB.innerHTML=`<p class="emo">🐾</p><div class="say"><b>Dr. Berg:</b> ${esc(e.who)} ist bald wieder ganz gesund. Gut, dass du so schnell gekommen bist!</div>`;okBtn('Danke!');star(3,'Tier versorgt')})}
+function ambulance(e){for(let i=0;i<6;i++){tone(960,.25,'square',.04,i*.5);tone(760,.25,'square',.04,i*.5+.25)}unfollow(e.o);const I=INT.arzt;e.o.position.set(I.ox-6,.95,I.oz-3.4);e.o.rotation.set(-Math.PI/2,0,0);e.stage=2;setGoal({x:DOOR.arzt[0],z:DOOR.arzt[1],l:`${e.who} im Krankenhaus besuchen`});toast('Tatü-tata! Der Krankenwagen bringt '+e.who+' ins Krankenhaus.')}
+function birth(){if(S.mbaby||blocked(fam.Mama))return;const o=fam.Mama;release(o);o.userData.busy='hosp';o.userData.ai.steps=[];const I=INT.arzt;o.position.set(I.ox+8,.95,I.oz-3.2);o.rotation.set(-Math.PI/2,0,0);labFix(o);S.mbaby={day:S.day,name:null};save();
+ const pa=fam.Papa;if(!blocked(pa)&&!pa.userData.busy){release(pa);pa.userData.ai.steps=[{tpw:'arzt'},{wait:150}]}
+ incoming('Papa','Mama bekommt das Baby! Wir sind im Krankenhaus. Komm uns besuchen – mit der Bahn oder zu Fuß!');setGoal({x:DOOR.arzt[0],z:DOOR.arzt[1],l:'Mama im Krankenhaus besuchen'})}
+function visitMama(){const B=S.mbaby;if(!B.name){openM('Im Krankenhaus',`<p class="emo">👶</p><div class="say"><b>Mama:</b> Schau mal, mein Schatz. Das ist dein neues Geschwisterchen! Wie soll es heißen?</div><input type="text" id="bn" maxlength="14" placeholder="Name für das Baby"><button class="big" id="bok" style="width:100%;margin-top:10px">So soll es heißen!</button>`);
+  $('#bok').onclick=()=>{const v=$('#bn').value.trim();if(!v){toast('Denk dir einen Namen aus!');return}B.name=v;save();setGoal(null);openM('Im Krankenhaus',`<p class="emo">💕</p><div class="say"><b>Mama:</b> ${esc(v)} – was für ein schöner Name! Morgen kommen wir zwei nach Hause.</div>`);okBtn('Hallo, '+esc(v)+'!');star(3,'Neues Geschwisterchen');playSong(3);setTimeout(stopSong,7000)}}
+ else say('Mama',`${esc(B.name)} schläft gerade. Morgen kommen wir nach Hause!`,'Psst…')}
+const babyMeshes=[];
+function buildBabies(){babyMeshes.forEach(m=>scene.remove(m));babyMeshes.length=0;if(!INT.house.done)return;(S.sibs||[]).forEach((n,i)=>{const p=hw(5.2+i*1.4,-13);const g=new THREE.Group();g.position.set(p[0],0,p[1]);scene.add(g);F.crib(g,'#bfe7f5');const b=sp(.28,'#fff6d8',0,.95,.1,g);b.scale.z=1.6;sp(.2,SKIN,0,1,-.4,g);babyMeshes.push(g);const l=label(n,'#e84393',2.4);l.position.set(p[0],2.6,p[1]);babyMeshes.push(l)})}
+function babyCare(){const n=S.sibs[S.sibs.length-1];openM('Baby '+n,`<p class="emo">👶</p><div class="say"><b>${esc(n)}:</b> Gugu! Dada!</div><div class="grid"><button data-b="0">Fläschchen geben</button><button data-b="1">Schlaflied singen</button><button data-b="2">Kitzeln</button><button data-b="3">Windel wechseln (iiih!)</button></div>`);
+ MB.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{const i=+b.dataset.b;if(i===1){playSong(3);setTimeout(stopSong,6000)}MB.innerHTML=`<div class="say">${['Gluck, gluck, gluck – das Fläschchen ist leer. Bäuerchen!','Ganz leise singst du – und '+esc(n)+' schläft ein.','Hihihi! '+esc(n)+' gluckst vor Lachen!','Puh! Aber jetzt ist alles frisch.'][i]}</div>`;okBtn('Süß!');if(!S.once.baby){S.once.baby=1;star(1,'Baby versorgt')}})}
+
+/* ================= Turnen an Geräten ================= */
+const TRICK={rolle:['Rolle vorwärts',1.2],rad:['Rad schlagen',1.2],salto:['Salto',1.3],spagat:['Spagat',2],ringe:['Schwingen an den Ringen',3],barren:['Handstand am Barren',2.6],tramp:['Trampolin mit Salto',3.6],balken:['Über den Schwebebalken balancieren',3.2]};
+function trick(k,lx,lz){const I=INT.turnhalle;P.x=I.ox+lx;P.z=I.oz+lz;P.trick={k,t:0,d:TRICK[k][1],x:P.x,z:P.z};tone(600,.1,'triangle');if(!S.once['gym'+k]){S.once['gym'+k]=1;setTimeout(()=>star(1,TRICK[k][0]),TRICK[k][1]*1000)}else setTimeout(()=>toast(pick(['Super!','Wow!','Perfekt!','Klasse!'])+' '+TRICK[k][0]),TRICK[k][1]*1000)}
+function poseTrick(){const T=P.trick,u=player.userData,f=T.t/T.d,s=Math.sin;player.visible=true;player.rotation.set(0,P.rot,0);u.legs.forEach(l=>l.rotation.set(0,0,0));u.arms.forEach(a=>a.rotation.set(0,0,0));let y=.1;
+ if(T.k==='rolle'){player.rotation.x=f*Math.PI*2;y=.1+.5*s(Math.PI*f);P.x=T.x+Math.sin(P.rot)*f*1.6;P.z=T.z+Math.cos(P.rot)*f*1.6}
+ if(T.k==='rad'){player.rotation.z=f*Math.PI*2;y=.1+1.1*s(Math.PI*f);u.arms.forEach(a=>a.rotation.x=-Math.PI);u.legs[0].rotation.z=.4;u.legs[1].rotation.z=-.4}
+ if(T.k==='salto'||T.k==='tramp'){const n=T.k==='tramp'?3:1,ff=(f*n)%1;y=(T.k==='tramp'?.8:.1)+(T.k==='tramp'?3:1.8)*s(Math.PI*ff);if(T.k==='salto'||Math.floor(f*n)===1)player.rotation.x=-ff*Math.PI*2;u.legs.forEach(l=>l.rotation.x=-.6*s(Math.PI*ff))}
+ if(T.k==='spagat'){y=-.5;u.legs[0].rotation.x=-1.45;u.legs[1].rotation.x=1.45;u.arms.forEach(a=>a.rotation.z=0);u.arms[0].rotation.z=-1.3;u.arms[1].rotation.z=1.3}
+ if(T.k==='ringe'){y=1.0;u.arms.forEach(a=>a.rotation.x=-Math.PI);player.rotation.x=s(T.t*3)*.7}
+ if(T.k==='barren'){player.rotation.x=Math.PI;y=3.9;u.arms.forEach(a=>a.rotation.x=-Math.PI);u.legs[0].rotation.z=.15;u.legs[1].rotation.z=-.15}
+ if(T.k==='balken'){y=.85;u.arms[0].rotation.z=-1.4;u.arms[1].rotation.z=1.4;P.x=T.x-1.8+f*3.6;swing(player,s(T.t*8)*.4);u.arms[0].rotation.z=-1.4;u.arms[1].rotation.z=1.4}
+ player.position.set(P.x,y,P.z)}
+
+function groupReply(c,ch){const ks=shuf(['Jonas','Lena','Mia','Paul','Lotta']).slice(0,2+Math.floor(R()*2));ks.forEach((k,i)=>setTimeout(()=>{ch.push({t:k+': '+pick(REP[k])});save();tone(1200,.06);if($('#ct')&&MT.textContent==='Mein Handy')thread(c);else{ch[ch.length-1].new=1;hud()}},(i+1)*1100))}
+
 /* ================= Hauptschleife ================= */
 const clock=new THREE.Clock();let fr=0,uw=false;
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);const t=performance.now()/1000;
- if(!paused&&S)move(dt);else moving=0;if(S){if(!paused)dayT+=dt;walkers.forEach(o=>aiTick(o,dt));dinnerTick(dt);hsTick(dt)}posePlayer();updFollow(paused?0:dt);if(S)events(dt);
+ if(!paused&&S)move(dt);else moving=0;if(S){if(!paused)dayT+=dt;walkers.forEach(o=>aiTick(o,dt));dinnerTick(dt);hsTick(dt);serveTick(dt);riskTick(dt);if(P.trick){P.trick.t+=dt;if(P.trick.t>=P.trick.d){P.trick=null;player.rotation.set(0,P.rot,0)}}}lineTick('bahn',dt);lineTick('bus',dt);posePlayer();updFollow(paused?0:dt);if(S)events(dt);
  for(const p of tourists){const u=p.userData;if(u.still)continue;u.a+=u.v*dt;p.position.set(Math.cos(u.a)*u.r,.05,Math.sin(u.a)*u.r);p.rotation.y=Math.atan2(-Math.sin(u.a)*u.v,Math.cos(u.a)*u.v);u.ph+=dt*7;swing(p,Math.sin(u.ph)*.45)}
  for(const f of pondFish){const u=f.userData;u.a+=u.s*dt;f.position.set(-8+Math.cos(u.a)*u.r,.22,-25+Math.sin(u.a)*u.r);f.rotation.y=-u.a}
  hens.forEach((h,i)=>{if(!followers.includes(h)){h.rotation.y=Math.sin(t*.7+i)*1.5}});
@@ -1295,13 +1531,13 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
  const under=P.dive&&P.mode==='swim';if(under!==uw){uw=under;if(uw){scene.fog.color.set('#137f94');scene.background.set('#137f94');scene.fog.near=2;scene.fog.far=45}else if(!P.in){scene.fog.color.set(SKY);scene.background.set(SKY);scene.fog.near=90;scene.fog.far=260}}
  waterMat.opacity=.68+Math.sin(t)*.05;
  // Kamera
- const off=P.in?[7.5,14.5]:{walk:[9,5],swim:[8,4],ride:[11,6],bus:[15,8],boat:[15,7],tractor:[14,7.5]}[P.mode];let dy=P.rot-camYaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));camYaw+=snap?dy:dy*Math.min(1,dt*3);
+ const off=P.in?[7.5,14.5]:{walk:[9,5],line:[17,9],swim:[8,4],ride:[11,6],bus:[15,8],boat:[15,7],tractor:[14,7.5]}[P.mode];let dy=P.rot-camYaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));camYaw+=snap?dy:dy*Math.min(1,dt*3);
  const py=player.position.y;const ty=uw?py+2.5:off[1];const tp=new THREE.Vector3(P.x-Math.sin(camYaw)*off[0],ty,P.z-Math.cos(camYaw)*off[0]);if(snap){cam.position.copy(tp);snap=false}else cam.position.lerp(tp,Math.min(1,dt*6));const la=P.in?2:0;cam.lookAt(P.x+Math.sin(P.rot)*la,uw?py+.5:(P.in?.5:2),P.z+Math.cos(P.rot)*la);
  sun.position.set(P.x+30,60,P.z+20);sun.target.position.set(P.x,0,P.z);
  if(S&&++fr%6===0)updAct();if(S)drawMap();renderer.render(scene,cam);if(shotReq)takeShot()}
 
 /* ================= Start & Spielstände ================= */
-function initWorld(){applyOutfit();if(!INT.house.done)buildInt(INT.house);scatter();for(let i=0;i<S.pond;i++)addPondFish();S.babies.forEach(spawnBaby);plotMeshesFor(null);BUILDS.forEach(b=>{if(S.built.includes(b.id))return;const l=label('Bauplatz: '+b.n,'#8b4a2b',6);l.position.set(b.x,3.2,b.z);const d=flat(bx(b.w,.05,b.d,'#c9a56a',b.x,.09,b.z));const p=cy(.08,.08,2,'#8b6b4a',b.x,1,b.z,null,5);b.sign=[l,d,p]});S.built.forEach(id=>makeBuilt(BUILDS.find(b=>b.id===id),false));makeMyHorse();applyCollar();applyGips();spawnTreasure();hud()}
+function initWorld(){applyOutfit();if(!INT.house.done)buildInt(INT.house);if(S.visit&&S.visit.who)S.visit.who.forEach(grandShow);scatter();buildBabies();if(S.mbaby){const I=INT.arzt,o=fam.Mama;release(o);o.userData.busy='hosp';o.userData.ai.steps=[];o.position.set(I.ox+8,.95,I.oz-3.2);o.rotation.set(-Math.PI/2,0,0);labFix(o)}for(let i=0;i<S.pond;i++)addPondFish();S.babies.forEach(spawnBaby);plotMeshesFor(null);BUILDS.forEach(b=>{if(S.built.includes(b.id))return;const l=label('Bauplatz: '+b.n,'#8b4a2b',6);l.position.set(b.x,3.2,b.z);const d=flat(bx(b.w,.05,b.d,'#c9a56a',b.x,.09,b.z));const p=cy(.08,.08,2,'#8b6b4a',b.x,1,b.z,null,5);b.sign=[l,d,p]});S.built.forEach(id=>makeBuilt(BUILDS.find(b=>b.id===id),false));makeMyHorse();applyCollar();applyGips();spawnTreasure();hud()}
 function renderSlots(){$('#slots').innerHTML=ALL.slots.map((s,i)=>s?`<div class="slot"><b>Spielstand ${i+1}: ${esc(s.name||'Ich')}</b><br><small>Tag ${s.day||1} · ${s.stars||0} ★ · ${s.coins||0} Münzen${s.horse?' · Pferd '+esc(s.horse.name):''}</small><div class="row"><button class="big" data-play="${i}">Weiterspielen</button><button data-del="${i}">Löschen</button></div></div>`
  :`<div class="slot"><b>Spielstand ${i+1}: leer</b><div class="row" style="flex-wrap:nowrap"><input type="text" id="nm${i}" maxlength="16" placeholder="Dein Name"><button class="big" data-new="${i}">Neu</button></div></div>`).join('');
  document.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>startGame(+b.dataset.play,false));
