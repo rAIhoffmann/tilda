@@ -1,0 +1,16 @@
+{
+  "name": "Zwilling Kart",
+  "short_name": "Zwilling Kart",
+  "description": "Buntes 3D-Kart-Rennen für 1 bis 4 Spieler auf einem Handy.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#18123a",
+  "theme_color": "#18123a",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
