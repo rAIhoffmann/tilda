@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Seaside Sisters</title>
+<meta name="description" content="Seaside Sisters – ein 3D-Inselspiel: Lene, Elsa, Amba und Frieda erleben Abenteuer auf einer Nordseeinsel.">
+<meta name="theme-color" content="#0d6b8a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Seaside Sisters">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--sea:#0d6b8a;--deep:#08384f;--sand:#f6e3b8;--coral:#ff5f57;--ink:#14303d;--card:#fffaf0}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#a4d9ef;color:var(--ink);font:16px/1.4 Fredoka,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #ffd447;outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+.lbl,.bub{position:absolute;left:0;top:0;display:none;white-space:nowrap}
+.lbl{background:rgba(255,255,255,.92);font-size:13px;font-weight:600;padding:2px 9px;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.lbl.want{background:var(--coral);color:#fff}
+.bub{background:#fff;font-size:14px;padding:6px 11px;border-radius:14px;max-width:230px;white-space:normal;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.25);width:max-content}
+</style>
+<canvas id="c"></canvas>
+<div id="labels"></div>
+
+<style>
+#start{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:24px 16px calc(env(safe-area-inset-bottom) + 30px);background:linear-gradient(to bottom,rgba(8,56,79,0) 25%,rgba(8,56,79,.88) 72%);color:#fff;text-align:center}
+#start h1{font-size:clamp(46px,11vw,80px);line-height:1.02;margin:0;font-weight:700;text-shadow:0 4px 0 var(--coral),0 8px 22px rgba(0,0,0,.35)}
+#start p{margin:10px 0 14px;font-size:18px;max-width:540px}
+.crew{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:18px}
+.crew span{background:rgba(255,255,255,.16);border-radius:999px;padding:6px 12px;font-weight:600;display:flex;align-items:center;gap:6px;font-size:15px}
+.crew i{width:14px;height:14px;border-radius:50%;display:inline-block}
+.go{border:0;background:#ffd447;color:var(--ink);border-radius:999px;padding:14px 30px;font-size:20px;font-weight:700;min-height:52px;margin:4px}
+.go.alt{background:rgba(255,255,255,.2);color:#fff;font-size:16px}
+#start small{display:block;margin-top:14px;opacity:.85;font-size:14px;max-width:520px}
+#load{font-size:15px;opacity:.85}
+</style>
+<div id="start">
+  <h1>Seaside Sisters</h1>
+  <p>Du bist Lene – Zwilling, Strubbelkopf und Nachwuchsjournalistin auf einer kleinen Nordseeinsel.</p>
+  <div class="crew"><span><i style="background:#f1d27a"></i>Lene</span><span><i style="background:#6a4128"></i>Elsa</span><span><i style="background:#f2b632"></i>Amba</span><span><i style="background:#6fb1e3"></i>Frieda</span><span><i style="background:#f4ebdd"></i>Lieselotte</span></div>
+  <div id="load">Die Insel wird gebaut …</div>
+  <div id="goBtns" hidden><button class="go" id="goBtn">Los geht's!</button><button class="go alt" id="newBtn" hidden>Neues Spiel</button></div>
+  <small>Laufen: Joystick oder WASD · Umschauen: wischen · Aktion: Knopf oder E · Handy: H · Bürste: B · Tag und Nacht, Ebbe und Flut, Wetter und Abenteuer warten!</small>
+</div>
+
+<style>
+.hud{position:fixed;z-index:5;pointer-events:none}
+#top{top:calc(env(safe-area-inset-top) + 10px);left:calc(env(safe-area-inset-left) + 10px);right:calc(env(safe-area-inset-right) + 142px);display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
+.pill{background:rgba(255,250,240,.95);border-radius:999px;padding:6px 12px;font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.18);font-size:15px;display:flex;align-items:center;gap:6px}
+#hairBar{width:54px;height:8px;border-radius:4px;background:#e6dcc6;overflow:hidden}
+#hairBar i{display:block;height:100%;background:#f0b429;width:30%}
+#hint{background:rgba(8,56,79,.88);color:#fff;font-weight:500;border-radius:14px;padding:6px 12px;font-size:14px;max-width:520px}
+#map{position:fixed;z-index:5;top:calc(env(safe-area-inset-top) + 10px);right:calc(env(safe-area-inset-right) + 10px);width:122px;height:122px;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.3);pointer-events:none;border:3px solid #fff}
+#joy{position:fixed;z-index:6;left:calc(env(safe-area-inset-left) + 18px);bottom:calc(env(safe-area-inset-bottom) + 18px);width:132px;height:132px;border-radius:50%;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.65);touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 2px 6px rgba(0,0,0,.25);pointer-events:none}
+#btns{position:fixed;z-index:6;right:calc(env(safe-area-inset-right) + 14px);bottom:calc(env(safe-area-inset-bottom) + 18px);display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.rb{min-height:48px;min-width:48px;border:0;border-radius:999px;padding:10px 16px;font-weight:600;background:var(--card);box-shadow:0 2px 6px rgba(0,0,0,.25);position:relative}
+#act{background:var(--coral);color:#fff;font-size:17px;padding:14px 22px;max-width:240px}
+#row{display:flex;gap:8px}
+#badge{position:absolute;top:-5px;right:-5px;background:var(--coral);color:#fff;border-radius:999px;font-size:12px;padding:1px 7px}
+#toast{position:fixed;z-index:20;left:50%;top:calc(env(safe-area-inset-top) + 118px);transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:min(92vw,430px)}
+.t{background:rgba(255,250,240,.97);border-left:6px solid var(--coral);border-radius:10px;padding:8px 12px;box-shadow:0 2px 8px rgba(0,0,0,.2);font-size:15px;animation:tin .25s ease-out;width:100%}
+@keyframes tin{from{opacity:0;transform:translateY(-6px)}}
+#flash{position:fixed;inset:0;z-index:58;background:#fff;opacity:0;pointer-events:none;transition:opacity .15s}#flash.on{opacity:.85}
+.t.adv{background:var(--coral);color:#fff;font-weight:600;border-left-color:#ffd447;font-size:16px}
+#fade{position:fixed;inset:0;z-index:60;background:var(--deep);opacity:0;pointer-events:none;transition:opacity .35s}
+#fade.on{opacity:1}
+</style>
+<div class="hud" id="top" hidden>
+  <div class="pill" id="money">20 €</div>
+  <div class="pill" id="clock"></div>
+  <div class="pill">Haare <span id="hairBar"><i></i></span></div>
+  <div id="hint"></div>
+</div>
+<canvas id="map" width="244" height="244" hidden></canvas>
+<div id="joy" hidden><div id="knob"></div></div>
+<div id="btns" hidden>
+  <button class="rb" id="act" hidden>Aktion</button>
+  <div id="row"><button class="rb" id="fotoBtn">Foto</button><button class="rb" id="brushBtn">Bürste</button><button class="rb" id="phoneBtn">Handy<span id="badge" hidden>0</span></button></div>
+</div>
+<div id="toast"></div>
+<div id="fade"></div>
+<div id="flash"></div>
+
+<style>
+#dlg{position:fixed;z-index:30;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);width:min(94vw,560px);background:var(--card);border-radius:20px;padding:16px 18px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+#dName{font-weight:700;color:var(--sea);font-size:15px}
+#dText{font-size:18px;margin:4px 0 12px;white-space:pre-line}
+#dOpts{display:flex;flex-wrap:wrap;gap:8px}
+#dOpts button{border:0;background:#dff1f5;border-radius:12px;padding:10px 14px;min-height:44px;font-weight:600}
+#call{position:fixed;z-index:45;left:50%;top:calc(env(safe-area-inset-top) + 18px);transform:translateX(-50%);background:#1d2b33;color:#fff;border-radius:22px;padding:12px 14px;display:flex;align-items:center;gap:10px;width:min(94vw,400px);box-shadow:0 8px 24px rgba(0,0,0,.4)}
+#call .av{animation:ring .8s infinite}
+@keyframes ring{50%{transform:scale(1.12)}}
+#call span{flex:1;font-size:15px}
+#call b{display:block;font-size:17px}
+#call button{border:0;border-radius:999px;min-height:44px;padding:0 14px;font-weight:600;color:#fff}
+.av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;flex:none}
+#modal{position:fixed;z-index:35;inset:0;background:rgba(8,56,79,.55);display:grid;place-items:center;padding:16px}
+#mBox{background:var(--card);border-radius:22px;padding:18px;width:min(94vw,520px);max-height:90vh;overflow-y:auto}
+#mBox h3{margin:0 0 8px;font-size:22px}
+#mBox h4{margin:8px 0 4px;font-size:16px}
+.sw{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
+.sw button{width:46px;height:46px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #cfdde1;padding:0}
+.sw button.on{box-shadow:0 0 0 4px var(--coral)}
+.tg{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.tg button{border:0;background:#dff1f5;border-radius:12px;padding:10px 14px;font-weight:600;min-height:44px}
+.tg button.on{background:var(--sea);color:#fff}
+.close{border:0;background:var(--coral);color:#fff;border-radius:12px;padding:12px 18px;font-weight:700;min-height:46px;width:100%;margin-top:6px}
+#mBox canvas{width:100%;border-radius:12px;display:block;margin-bottom:10px;box-shadow:0 1px 6px rgba(0,0,0,.15)}
+</style>
+<div id="dlg" hidden><div id="dName"></div><div id="dText"></div><div id="dOpts"></div></div>
+<div id="call" hidden><div class="av" style="background:#2f7a52">N</div><span><b>Nora ruft an</b>Seehundstation</span><button id="callNo" style="background:#c8433b">Ablehnen</button><button id="callYes" style="background:#2fb37a">Annehmen</button></div>
+<div id="modal" hidden><div id="mBox"></div></div>
+
+<style>
+#phone{position:fixed;z-index:40;right:calc(env(safe-area-inset-right) + 14px);top:50%;transform:translateY(-50%);width:min(92vw,370px);height:min(88vh,660px);background:#14171a;border-radius:38px;padding:11px;box-shadow:0 10px 40px rgba(0,0,0,.45)}
+@media(max-width:640px){#phone{right:50%;transform:translate(50%,-50%)}}
+#scr{background:#f1f6f7;border-radius:28px;height:100%;display:flex;flex-direction:column;overflow:hidden}
+#ph{display:flex;align-items:center;gap:8px;padding:12px 12px;background:var(--sea);color:#fff}
+#ph b{flex:1;font-size:17px}
+#ph button{background:rgba(255,255,255,.2);border:0;border-radius:999px;color:#fff;min-width:44px;min-height:38px;padding:4px 12px;font-weight:600}
+#pc{flex:1;overflow-y:auto;padding:12px;-webkit-overflow-scrolling:touch}
+.apps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding-top:10px}
+.app{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;font-weight:500;position:relative;padding:0}
+.app i{width:60px;height:60px;border-radius:17px;display:grid;place-items:center;color:#fff;font-style:normal;font-weight:700;font-size:20px;box-shadow:0 2px 5px rgba(0,0,0,.2)}
+.app em{position:absolute;top:-4px;right:8px;background:var(--coral);color:#fff;font-style:normal;border-radius:999px;font-size:12px;padding:0 7px}
+.ci{display:flex;align-items:center;gap:10px;width:100%;border:0;background:#fff;border-radius:14px;padding:10px;margin-bottom:8px;text-align:left}
+.ci span{flex:1;overflow:hidden;font-weight:600}
+.ci small{display:block;color:#5d7380;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:400}
+.ci em{background:var(--coral);color:#fff;font-style:normal;border-radius:999px;font-size:12px;padding:1px 7px}
+.msgs{display:flex;flex-direction:column;gap:6px}
+.m{max-width:82%;padding:7px 11px;border-radius:16px;background:#fff;font-size:15px;align-self:flex-start;box-shadow:0 1px 2px rgba(0,0,0,.08);overflow-wrap:anywhere}
+.m.me{align-self:flex-end;background:#c9f0e6}
+.m b{display:block;font-size:12px;color:var(--sea)}
+.typing{color:#5d7380;font-size:13px;padding:2px 4px}
+#pin{background:#fff;border-top:1px solid #e1e8ea}
+.qr{display:flex;gap:6px;overflow-x:auto;padding:6px 8px 0}
+.qr button{flex:none;border:1px solid #cfdde1;background:#f1f6f7;border-radius:999px;padding:7px 11px;font-size:14px;min-height:36px}
+#pform{display:flex;gap:6px;padding:8px}
+#pform input{flex:1;font:16px Fredoka,sans-serif;border:1px solid #cfdde1;border-radius:999px;padding:8px 12px;-webkit-user-select:text;user-select:text}
+#pform button{border:0;background:var(--sea);color:#fff;border-radius:999px;padding:0 14px;min-height:44px;font-weight:600}
+.card{background:#fff;border-radius:14px;padding:12px;margin-bottom:10px}
+.card h4{margin:0 0 4px;font-size:17px;line-height:1.2}
+.card p{margin:0;font-size:14px;color:#33505d}
+.paper{background:#fffdf6;border-top:5px solid var(--ink)}
+.li{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #e1eaec;font-size:15px}
+.li i{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid #9bb4bd;margin-top:2px}
+.li.ok i{background:#2fb37a;border-color:#2fb37a}
+.li.ok{color:#6a8290;text-decoration:line-through}
+.place{width:100%;border:0;background:#fff;border-radius:12px;padding:12px;margin-bottom:6px;text-align:left;font-weight:600;min-height:44px}
+.pbtn{border:0;background:var(--sea);color:#fff;border-radius:12px;padding:10px 14px;font-weight:600;min-height:44px;margin-top:6px}
+</style>
+<div id="phone" hidden><div id="scr">
+  <div id="ph"><button id="pback" hidden>Zurück</button><b id="ptitle">Lenes Handy</b><button id="pclose">Zu</button></div>
+  <div id="pc"></div>
+  <div id="pin" hidden><div class="qr" id="qr"></div><form id="pform"><input id="pinput" placeholder="Nachricht schreiben …" autocomplete="off" maxlength="160"><button>Senden</button></form></div>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const PI=Math.PI;
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let seed=11;const sr=()=>(seed=(seed*16807)%2147483647)/2147483647;
+
+/* ================= Spielstand ================= */
+const DEF={money:20,strub:.35,top:{c:'#ff7a8a',d:null},bot:{t:'jeans',c:'#3d6fb6',d:null},designs:[],boxes:0,einr:[],moved:false,stories:[],articles:[],lessons:0,zeugnis:false,shells:0,jewelry:[],books:[],served:0,omi:0,walked:false,ice:false,seals:false,mats:false,kid:false,chats:null,unread:{},allow:0,hour:8,day:1,wx:'sonnig',wxDay:0,clique:true,snd:true,cur:'lene',items:[],cheer:[],photos:[],artPh:{},deko:[],korbSec:[],streit:null,dinnerDay:0,advDone:[],treasure:false,watt:false,voegel:false,ferry:false,stormDone:false,vers:0,played:false,msgDay:{},crabs:0};
+const clone=o=>JSON.parse(JSON.stringify(o));
+let S,hadSave=false;
+function initChats(){return{
+ group:[{f:'amba',t:'Habt ihr schon gehört? Frieda zieht HEUTE auf die Insel!!'},{f:'frieda',t:'Ja … leider. Unser neues Haus ist direkt neben Imkes Fischstand. Da stinkt alles nach Fisch und Krabben!! Ich will da nicht wohnen.'},{f:'amba',t:'Ohhh Frieda! Wir helfen dir – und machen es dir richtig schön!'},{f:'elsa',t:'Klar! Ich back nachher im Hotel einen Willkommenskuchen.'}],
+ mama:[{f:'mama',t:'Guten Morgen, Lene! Kannst du heute im Hotel beim Servieren helfen? Elsa backt schon.'}],
+ papa:[{f:'papa',t:'Und denk an deine Haarbürste, Strubbelkopf!'}],
+ mats:[{f:'mats',t:'Hey! Ich übe an der Bühne an der Promenade einen neuen Breakdance-Move.'}],
+ nora:[{f:'nora',t:'Hi Lene! Wenn ich zu den Seehunden muss, ruf ich dich an. Dann darfst du mit.'}]}}
+function loadState(d){let raw=null;if(d&&d.S)raw=d.S;else{try{raw=JSON.parse(localStorage.getItem('seasideSisters1')||'null')}catch(e){}}
+ hadSave=!!raw;S=Object.assign(clone(DEF),raw||{});if(!S.chats){S.chats=initChats();S.unread={group:3,mama:1,papa:1,mats:1,nora:1}}}
+function saveState(){try{localStorage.setItem('seasideSisters1',JSON.stringify(S))}catch(e){}}
+
+const ST={
+ umzug:{n:'Frieda zieht ein',h:'Neu auf der Insel: Frieda und Hündin Lieselotte',x:'Mit einem Umzugswagen voller Kisten ist Frieda auf unsere Insel gezogen. Ihre Freundinnen haben beim Einräumen geholfen – und Lieselotte hat jede Kiste beschnuppert.'},
+ seehunde:{n:'Bei den Seehunden',h:'Hungrige Heuler: Ein Tag in der Seehundstation',x:'Tierpflegerin Nora kümmert sich um junge Seehunde, die ihre Mutter verloren haben. Unsere Reporterin durfte beim Füttern helfen. Kuddel war am lautesten.'},
+ mats:{n:'Interview mit Mats',h:'Breakdance an der Promenade: Mats im Interview',x:'Mats übt jeden Tag auf der Bühne. Sein Lieblingsmove ist der Kopfspin. Sein Tipp: Nicht aufgeben, auch wenn man mal auf dem Po landet.'},
+ omi:{n:'Omi Almis Mode',h:'Mode-Ikone mit Sonnenbrille: Omi Almi',x:'Sie ist die modischste Oma der Insel. Ihr Geheimnis: Farben, Farben, Farben – und immer ein Hut.'},
+ hotel:{n:'Kuchen im Hotel',h:'Silbermöwe: Die besten Kuchen der Insel',x:'Elsa backt, Lene serviert. Die Gäste im Hotel Silbermöwe sind begeistert – besonders von der Friesentorte.'},
+ eis:{n:'Neues aus der Eisperle',h:'Sanddorn oder Schoko? Der große Eis-Test',x:'In der Eisperle gibt es fünf Sorten. Unsere Reporterin hat probiert. Geheimtipp: Sanddorn!'},
+ buch:{n:'Frau Hansens Buchtipp',h:'Lesen im Strandkorb: Tipps aus dem Bücherschmöker',x:'Frau Hansen empfiehlt Abenteuerbücher für den Strandkorb – am liebsten mit Leuchtturm und Geheimnis.'},
+ spaziergang:{n:'Spaziergang mit Lieselotte',h:'Lieselotte erobert die Insel',x:'Beim Spaziergang hat Lieselotte drei Möwen angebellt und alle Herzen erobert. Elsa und Amba sind sich einig: der süßeste Hund der Welt.'},
+ gaeste:{n:'Ferienspaß mit Mia',h:'Gästekind Mia: „Die Insel ist das Beste!“',x:'Die kleine Mia aus dem Hotel Silbermöwe hat mit Lene die Insel erkundet. Ihr Fazit: Muscheln suchen ist besser als jedes Spielzeug.'}
+};
+const DES={matrose:{n:'Matrosen-Shirt',dress:false},glitzer:{n:'Glitzer-Top',dress:false},moewe:{n:'Möwen-Kleid',dress:true}};
+const JW={kette:{n:'Muschelkette'},armband:{n:'Strandglas-Armband'},spange:{n:'Muschel-Haarspange'}};
+const BOOKS=[{n:'Das Geheimnis der Leuchtturminsel',p:6},{n:'Lieselotte und die frechen Möwen',p:4},{n:'Mode für Mutige',p:5},{n:'Reporterin werden – so geht\'s',p:5},{n:'Das große Seehund-Buch',p:7}];
+const FLAV=[{n:'Erdbeere',c:'#f06a7e'},{n:'Schoko',c:'#6b3f26'},{n:'Vanille',c:'#f7e7b4'},{n:'Sanddorn',c:'#f39c26'},{n:'Blaubeere',c:'#6a6fd1'}];
+const CAKES=[{n:'Erdbeerkuchen',c:'#e8485a'},{n:'Schokokuchen',c:'#5a3420'},{n:'Friesentorte',c:'#f3e2b5'},{n:'Apfelkuchen',c:'#e3b062'}];
+const QZ=[
+ ['Wie nennt man junge Seehunde, die ihre Mutter verloren haben?',['Heuler','Quieker','Brummer']],
+ ['Wie heißt es, wenn das Wasser an der Nordsee zurückgeht?',['Ebbe','Flut','Brandung']],
+ ['Was ist 7 × 8?',['56','54','63']],['Was ist 144 : 12?',['12','14','11']],
+ ['Wie heißt „Möwe“ auf Englisch?',['seagull','seahorse','swan']],
+ ['Welches Wort ist ein Nomen?',['Muschel','schwimmen','salzig']],
+ ['Was ist 25 + 38?',['63','53','73']],
+ ['Wie oft kommt an der Nordsee ungefähr am Tag die Flut?',['Zweimal','Einmal','Viermal']],
+ ['Was ist das Wattenmeer?',['Meeresboden, der bei Ebbe trocken fällt','Ein Meer aus Watte','Ein See auf dem Festland']],
+ ['Wie heißt die Hauptstadt von Deutschland?',['Berlin','Hamburg','München']],
+ ['Wie viele Beine hat eine Spinne?',['8','6','10']],
+ ['Was ist die Mehrzahl von „Buch“?',['Bücher','Buchs','Büche']],
+ ['Wie heißt „Hund“ auf Englisch?',['dog','duck','cat']],['Was ist 9 × 6?',['54','56','45']]];
+
+/* ================= 3D-Grundlagen ================= */
+const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});
+R.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();scene.background=new THREE.Color('#a4d9ef');scene.fog=new THREE.Fog('#a4d9ef',110,270);
+const cam=new THREE.PerspectiveCamera(55,1,.1,600);cam.position.set(60,40,80);cam.lookAt(0,0,0);
+const hemi=new THREE.HemisphereLight('#ffffff','#d8c79a',.72);scene.add(hemi);
+const sun=new THREE.DirectionalLight('#fff1d6',.95);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:1,far:150});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0007;scene.add(sun,sun.target);
+function resize(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+
+const MC={};
+function M(c,o){const k=c+(o?JSON.stringify(o):'');if(!MC[k])MC[k]=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.85},o||{}));return MC[k]}
+const mt=c=>typeof c==='string'?M(c):c;
+function add(m,p,x,y,z,sh=true){m.position.set(x,y,z);m.castShadow=sh;m.receiveShadow=true;(p||scene).add(m);return m}
+function box(w,h,d,c,x,y,z,p,sh){return add(new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mt(c)),p,x,y,z,sh)}
+function cyl(a,b,h,c,x,y,z,p,s=14,sh){return add(new THREE.Mesh(new THREE.CylinderGeometry(a,b,h,s),mt(c)),p,x,y,z,sh)}
+function sph(r,c,x,y,z,p,s=14,sh){return add(new THREE.Mesh(new THREE.SphereGeometry(r,s,Math.max(6,(s*.7)|0)),mt(c)),p,x,y,z,sh)}
+function plane(w,h,mat,x,y,z,ry,p){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.position.set(x,y,z);m.rotation.y=ry||0;(p||scene).add(m);return m}
+function flat(geo,c,x,y,z,p){const m=new THREE.Mesh(geo,mt(c));m.rotation.x=-PI/2;return add(m,p,x,y,z,false)}
+
+const COL=[],CIR=[];
+function addCol(cx,cz,w,d){COL.push({x1:cx-w/2,z1:cz-d/2,x2:cx+w/2,z2:cz+d/2})}
+function collide(p,r){
+ for(const b of COL){if(p.x+r>b.x1&&p.x-r<b.x2&&p.z+r>b.z1&&p.z-r<b.z2){const a=b.x2-(p.x-r),c=(p.x+r)-b.x1,e=b.z2-(p.z-r),f=(p.z+r)-b.z1,m=Math.min(a,c,e,f);if(m===a)p.x+=a;else if(m===c)p.x-=c;else if(m===e)p.z+=e;else p.z-=f}}
+ for(const c of CIR){const dx=p.x-c.x,dz=p.z-c.z,d=Math.hypot(dx,dz),m=c.r+r;if(d<m&&d>1e-4){p.x=c.x+dx/d*m;p.z=c.z+dz/d*m}}
+ bound(p)}
+function floorY(x,z){for(const r of PIERS)if(x>=r.x1&&x<=r.x2&&z>=r.z1&&z<=r.z2)return .32;{const d=Math.hypot(x,z);if(d>77&&Math.abs(Math.atan2(z,x))<WATT_A)return -Math.min(.36,(d-77)*.12)}if(Math.abs(x)<3.5&&Math.abs(z-57)<2)return .35;if(Math.abs(x)<32&&Math.abs(z-61.5)<1.5)return .1;return 0}
+
+function textTex(txt,bg,fg,w=512,h=112,fs=54){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.font='600 '+fs+'px Fredoka, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,w/2,h/2+3);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
+function canvasTex(w,h,fn,rep){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep)}return t}
+const TEXC={};
+function designTex(d){if(TEXC[d])return TEXC[d];let t;
+ if(d==='matrose')t=canvasTex(64,64,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='#1f3c7a';for(let y=0;y<h;y+=16)g.fillRect(0,y,w,8)},3);
+ else if(d==='glitzer')t=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#ff6fae';g.fillRect(0,0,w,h);for(let i=0;i<70;i++){g.fillStyle=pick(['#fff','#ffe680','#ffd1ea']);g.beginPath();g.arc(Math.random()*w,Math.random()*h,1+Math.random()*3,0,7);g.fill()}},2);
+ else t=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#e8f6ff';g.fillRect(0,0,w,h);g.strokeStyle='#5a7a99';g.lineWidth=4;for(let i=0;i<6;i++){const x=(i%3)*44+18,y=Math.floor(i/3)*64+24+(i%2)*14;g.beginPath();g.moveTo(x-12,y);g.quadraticCurveTo(x-6,y-8,x,y);g.quadraticCurveTo(x+6,y-8,x+12,y);g.stroke()}},2);
+ return TEXC[d]=t}
+const stripes=(a,b)=>canvasTex(64,64,(g,w,h)=>{g.fillStyle=a;g.fillRect(0,0,w,h);g.fillStyle=b;for(let x=0;x<w;x+=16)g.fillRect(x,0,8,h)},1);
+
+/* ================= Figuren ================= */
+function hair(P,o){const hm=M(o.hc||'#5a3a22',{side:THREE.DoubleSide,roughness:.75}),h=P.head,t=o.hair;
+ const cap=new THREE.Mesh(new THREE.SphereGeometry(.18,32,18,0,PI*2,0,PI*(t==='short'?.47:.55)),hm);cap.scale.set(.98,1.1,1.03);cap.rotation.x=-.32;add(cap,h,0,.012,-.005);
+ const back=(len,r1,r2,gap)=>add(new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,len,32,1,true,gap,PI*2-2*gap),hm),h,0,.02-len/2,-.01);
+ const fringe=w=>{const f=new THREE.Mesh(new THREE.SphereGeometry(.187,16,6,PI/2-w,w*2,PI*.2,PI*.16),hm);f.scale.set(.98,1.1,1.03);add(f,h,0,.012,0)};
+ if(t==='bob'){back(.27,.18,.218,.95);fringe(.8)}
+ else if(t==='messy'){back(.37,.18,.228,1);fringe(.6);P.spikes=new THREE.Group();h.add(P.spikes);const up=new THREE.Vector3(0,1,0);
+  for(let i=0;i<22;i++){const th=Math.random()*PI*2,ph=Math.random()*1.35;const d=new THREE.Vector3(Math.sin(ph)*Math.sin(th),Math.cos(ph),Math.sin(ph)*Math.cos(th));if(d.z>.45&&d.y<.75)continue;const c=new THREE.Mesh(new THREE.ConeGeometry(.04,.17,6),hm);c.position.copy(d).multiplyScalar(.17);c.position.y+=.02;c.quaternion.setFromUnitVectors(up,d);c.castShadow=true;P.spikes.add(c)}}
+ else if(t==='long'){back(.55,.18,.24,.95)}
+ else if(t==='pony'){const p=cyl(.055,.03,.36,hm,0,-.08,-.22,h,10);p.rotation.x=.45;sph(.04,'#ff5f57',0,.08,-.17,h,8)}
+ else if(t==='bun'){sph(.085,hm,0,.13,-.12,h,12);back(.1,.18,.19,1.1)}
+ else if(t==='curly'){back(.3,.2,.245,1);for(let i=0;i<30;i++){const th=Math.random()*PI*2,ph=Math.random()*1.5;const d=new THREE.Vector3(Math.sin(ph)*Math.sin(th),Math.cos(ph),Math.sin(ph)*Math.cos(th));if(d.z>.4&&d.y<.7)continue;const s=sph(.055,hm,d.x*.18,d.y*.19+.01,d.z*.18,h,8)}}
+}
+function person(o){const s=o.s||1,P={s,ph:0,t:Math.random()*9,sit:false,seatY:0,legs:[],arms:[],carry:false,brush:0,sp:0,o,eyes:[]};
+ P.fy=0;const g=P.g=new THREE.Group(),b=P.body=new THREE.Group();g.add(b);b.scale.setScalar(s);
+ const skin=P.skin=M(o.skin||'#f3cfb0');
+ P.topM=new THREE.MeshStandardMaterial({color:o.top||'#ff7a8a',roughness:.9});P.botM=new THREE.MeshStandardMaterial({color:o.bot||'#3d6fb6',roughness:.9});
+ const shoe=M(o.shoe||'#ffffff');
+ for(const sx of[-1,1]){const p=new THREE.Group();p.position.set(sx*.095,.74,0);b.add(p);const up=cyl(.078,.066,.4,P.botM,0,-.19,0,p,10);const k=new THREE.Group();k.position.y=-.38;p.add(k);const lo=cyl(.064,.052,.34,P.botM,0,-.17,0,k,10);box(.12,.08,.22,shoe,0,-.33,.045,k);P.legs.push({p,k,up,lo})}
+ P.skirt=cyl(.16,.3,.34,P.botM,0,.6,0,b,18);
+ const hp=cyl(.165,.165,.14,P.botM,0,.76,0,b,16);hp.scale.set(1.1,1,.78);
+ const to=cyl(.2,.165,.5,P.topM,0,1.03,0,b,16);to.scale.set(1.12,1,.74);
+ sph(.075,P.topM,-.215,1.24,0,b,10);sph(.075,P.topM,.215,1.24,0,b,10);
+ for(const sx of[-1,1]){const p=new THREE.Group();p.position.set(sx*.25,1.24,0);p.rotation.z=sx*.08;b.add(p);cyl(.058,.05,.3,P.topM,0,-.15,0,p,10);cyl(.045,.038,.28,skin,0,-.43,0,p,10);sph(.048,skin,0,-.6,0,p,10);P.arms.push(p)}
+ cyl(.055,.06,.12,skin,0,1.32,0,b,10);
+ const h=P.head=new THREE.Group();h.position.y=1.47;b.add(h);
+ const hm=sph(.165,skin,0,0,0,h,24);hm.scale.set(.94,1.08,.98);
+ sph(.034,skin,-.153,-.01,0,h,8);sph(.034,skin,.153,-.01,0,h,8);
+ for(const sx of[-1,1]){const eg=new THREE.Group();eg.position.set(sx*.058,.012,0);h.add(eg);P.eyes.push(eg);const e=sph(.03,'#ffffff',0,0,.136,eg,12,false);e.scale.z=.6;sph(.018,M(o.eye||'#4f7fb0'),0,0,.152,eg,10,false);sph(.009,'#111111',0,0,.166,eg,6,false);sph(.005,'#ffffff',-.006,.008,.17,eg,4,false);const br=box(.056,.012,.012,M(o.brow||o.hc||'#6b4a2b'),sx*.06,.064,.147,h,false);br.rotation.z=-sx*.12}
+ sph(.022,skin,0,-.03,.158,h,8,false);
+ P.mouth=add(new THREE.Mesh(new THREE.TorusGeometry(.03,.009,6,12,PI),M('#c0504d')),h,0,-.07,.146,false);P.mouth.rotation.z=PI;
+ for(const sx of[-1,1]){const c=sph(.026,M('#f19a9a',{transparent:true,opacity:.45}),sx*.092,-.045,.128,h,8,false);c.scale.z=.3}
+ hair(P,o);
+ if(o.glasses){const gm=M('#333333');for(const sx of[-1,1])add(new THREE.Mesh(new THREE.TorusGeometry(.04,.007,6,16),gm),h,sx*.058,.012,.168,false);box(.04,.008,.008,gm,0,.02,.17,h,false)}
+ if(o.sun){for(const sx of[-1,1])box(.072,.046,.012,'#151515',sx*.058,.014,.172,h,false);box(.18,.012,.012,'#151515',0,.036,.172,h,false)}
+ if(o.hat){cyl(.3,.3,.02,o.hat,0,.13,0,h,24);cyl(.15,.17,.13,o.hat,0,.2,0,h,18);cyl(.172,.172,.035,'#ffffff',0,.15,0,h,18)}
+ if(o.cap){const c=sph(.185,M(o.cap),0,.06,0,h,16);c.scale.set(1,.55,1.05);box(.2,.02,.17,o.cap,0,.07,.19,h)}
+ if(o.apron)box(.3,.44,.02,'#ffffff',0,.9,.16,b,false);
+ P.neck=new THREE.Group();b.add(P.neck);const nk=new THREE.Mesh(new THREE.TorusGeometry(.09,.012,6,20),M('#ffd6c2'));nk.rotation.x=PI/2;add(nk,P.neck,0,1.29,.012,false);sph(.03,'#ffb3c7',0,1.22,.14,P.neck,8,false);P.neck.visible=false;
+ P.brace=new THREE.Mesh(new THREE.TorusGeometry(.05,.013,6,16),M('#7fe0d0',{roughness:.2}));P.brace.rotation.x=PI/2;add(P.brace,P.arms[0],0,-.52,0,false);P.brace.visible=false;
+ P.clip=box(.08,.03,.03,'#ffb3c7',-.1,.15,.12,h,false);P.clip.visible=false;
+ setBottom(P,o.bt||'jeans');
+ return P}
+function setBottom(P,bt){P.skirt.visible=bt==='rock';P.legs.forEach(l=>{l.up.material=bt==='rock'?P.skin:P.botM;l.lo.material=bt==='jeans'?P.botM:P.skin})}
+function anim(P,dt,sp){P.t+=dt;faceAnim(P,dt);const L=P.legs,A=P.arms;
+ if(P.sit){L.forEach(l=>{l.p.rotation.x=-1.45;l.k.rotation.x=1.45;l.p.rotation.z=0});A.forEach(a=>{a.rotation.x=-.35});P.body.position.y=P.seatY-.74*P.s;return}
+ P.ph+=dt*sp*2.3;const k=Math.min(1,sp/3),sw=Math.sin(P.ph)*.6*k;
+ L[0].p.rotation.x=sw;L[1].p.rotation.x=-sw;L[0].k.rotation.x=Math.max(0,-Math.sin(P.ph))*.75*k;L[1].k.rotation.x=Math.max(0,Math.sin(P.ph))*.75*k;
+ if(P.carry){A.forEach(a=>{a.rotation.x=-1.2;a.rotation.z*=.9})}
+ else if(P.brush>0){A[1].rotation.x=-2.6;A[1].rotation.z=-.35+Math.sin(P.t*14)*.25;A[0].rotation.x=-sw*.8}
+ else{A[0].rotation.x=-sw*.8;A[1].rotation.x=sw*.8;A[0].rotation.z=-.08;A[1].rotation.z=.08}
+ P.body.position.y=(k>.05?Math.abs(Math.sin(P.ph))*.035*k:Math.sin(P.t*2)*.006)+P.fy;
+ P.head.rotation.y=k>.05?0:Math.sin(P.t*.6+P.s*3)*.15}
+function setSit(P,on,y){P.sit=on;P.seatY=y||0;if(!on){P.legs.forEach(l=>{l.p.rotation.x=0;l.k.rotation.x=0})}}
+
+function dogMake(){const g=new THREE.Group(),fur=M('#f4ebdd'),pat=M('#9a6a42');const D={g,legs:[],t:0,sp:0,s:1};
+ const bd=cyl(.12,.12,.46,fur,0,.3,0,g,12);bd.rotation.x=PI/2;sph(.12,fur,0,.3,.23,g,12);sph(.12,fur,0,.3,-.23,g,12);
+ const pt=sph(.1,pat,.04,.4,-.05,g,10);pt.scale.set(1,.5,1.4);
+ const h=D.head=new THREE.Group();h.position.set(0,.5,.32);g.add(h);sph(.13,fur,0,0,0,h,14);const sn=sph(.065,fur,0,-.04,.11,h,10);sn.scale.z=1.3;sph(.028,'#222222',0,-.02,.19,h,8);
+ for(const sx of[-1,1]){sph(.022,'#1a1a1a',sx*.055,.035,.11,h,6,false);const e=box(.07,.16,.035,pat,sx*.12,-.03,-.01,h);e.rotation.z=sx*.35}
+ D.tail=new THREE.Group();D.tail.position.set(0,.38,-.33);g.add(D.tail);cyl(.025,.015,.2,pat,0,.1,0,D.tail,6);D.tail.rotation.x=-.7;
+ for(const sx of[-1,1])for(const sz of[-1,1]){const lg=new THREE.Group();lg.position.set(sx*.08,.22,sz*.18);g.add(lg);cyl(.035,.03,.22,fur,0,-.11,0,lg,8);D.legs.push(lg)}
+ const col=new THREE.Mesh(new THREE.TorusGeometry(.09,.02,6,16),M('#ff5f57'));col.rotation.x=PI/2.6;add(col,g,0,.44,.27,false);
+ return D}
+function dogAnim(D,dt){D.t+=dt;D.tail.rotation.z=Math.sin(D.t*14)*.6;const s=D.sp>.2?Math.sin(D.t*16)*.6:0;D.legs.forEach((l,i)=>l.rotation.x=(i%2?s:-s));D.head.rotation.y=D.sp>.2?0:Math.sin(D.t*1.3)*.4}
+function sealMake(){const _=0;const g=new THREE.Group(),m=M('#8f969e'),d=M('#5c6168');const b=sph(.5,m,0,0,0,g,16);b.scale.set(.75,.6,1.3);sph(.28,m,0,.22,.55,g,14);sph(.045,'#111111',-.1,.3,.78,g,8,false);sph(.045,'#111111',.1,.3,.78,g,8,false);sph(.05,d,0,.2,.83,g,8,false);for(const sx of[-1,1]){const f=box(.25,.05,.15,d,sx*.38,-.15,.25,g);f.rotation.z=sx*.4}box(.3,.05,.2,d,0,-.1,-.7,g);return{g,j:0,s:1,by:1.3}}
+
+/* ================= Welt ================= */
+const B={},BD=[
+ {id:'home',name:'Zuhause',x:-20,z:10,w:12,d:10,door:'s',wall:'#fbe8d0',roof:'#3f5f7a',floor:'#c99a6b'},
+ {id:'hotel',name:'Hotel Silbermöwe',x:0,z:-18,w:22,d:14,h:3.6,door:'s',wall:'#ffffff',roof:'#9b3d34',floor:'#b98b5e'},
+ {id:'eis',name:'Eisperle',x:18,z:8,w:8,d:7,door:'w',wall:'#ffd1dc',roof:'#e85d8a',floor:'#f6efe6'},
+ {id:'school',name:'Inselschule',x:-30,z:-22,w:16,d:12,door:'s',wall:'#fff2b8',roof:'#6b4a3a',floor:'#d1b38a'},
+ {id:'books',name:'Bücherschmöker',x:26,z:-10,w:9,d:8,door:'w',wall:'#d6e9d0',roof:'#2f5d4a',floor:'#a8794f'},
+ {id:'frieda',name:'Friedas Haus',x:-8,z:30,w:10,d:9,door:'n',wall:'#cfe7f5',roof:'#7a4b3a',floor:'#d4b28a'},
+ {id:'amba',name:'Ambas Haus',x:12,z:30,w:10,d:9,door:'n',wall:'#f4d6f0',roof:'#4b4f8a',floor:'#d4b28a'},
+ {id:'omi',name:'Omi Almis Haus',x:36,z:18,w:9,d:8,door:'w',wall:'#ffe0b8',roof:'#c2412d',floor:'#e6c9a0'},
+ {id:'seal',name:'Seehundstation',x:-48,z:30,w:12,d:8,door:'e',wall:'#e3f1f4',roof:'#2b6e8a',floor:'#cfd9db'},
+ {id:'bus',name:'Redaktionsbus',x:24,z:50,w:8,d:3.6,h:2.7,door:'n',wall:'#8fd8c8',roof:'#ffffff',floor:'#e8d9bf',bus:true,dw:1.6}];
+const OUT={n:[0,-1],s:[0,1],w:[-1,0],e:[1,0]};
+function building(o){const g=new THREE.Group();scene.add(g);const wg=new THREE.Group();g.add(wg);
+ const h=o.h||3.2,t=.3,dw=o.dw||2.2,dh=o.bus?2.1:2.45,{x,z,w,d}=o;
+ const wm=M(o.wall),frame=M('#ffffff'),glass=M('#a9dcf0',{roughness:.15,metalness:.2});
+ const fl=new THREE.Mesh(new THREE.PlaneGeometry(w-.3,d-.3),M(o.floor));fl.rotation.x=-PI/2;add(fl,g,x,.05,z,false);
+ const sides={n:[x,z-d/2,w,1],s:[x,z+d/2,w,1],w:[x-w/2,z,d,0],e:[x+w/2,z,d,0]};
+ for(const k in sides){const [cx,cz,len,ax]=sides[k];
+  const P=off=>ax?[cx+off,cz]:[cx,cz+off];
+  const seg=(off,Ln)=>{if(Ln<.05)return;const [px,pz]=P(off),bw=ax?Ln:t,bd=ax?t:Ln;box(bw,h,bd,wm,px,h/2,pz,wg);addCol(px,pz,bw,bd)};
+  const wy=o.bus?1.65:h*.55+.15;
+  const win=off=>{const [px,pz]=P(off),ww=o.bus?1.3:1.1;box(ax?ww+.16:t+.08,1.16,ax?t+.08:ww+.16,frame,px,wy,pz,wg,false);box(ax?ww:t+.14,1,ax?t+.14:ww,glass,px,wy,pz,wg,false)};
+  if(k===o.door){const sl=(len-dw)/2;seg(-(dw/2+sl/2),sl);seg(dw/2+sl/2,sl);const [px,pz]=P(0);box(ax?dw:t,h-dh,ax?t:dw,wm,px,dh+(h-dh)/2,pz,wg);
+   const [ox,oz]=OUT[k];
+   for(const sx of[-1,1]){const [fx,fz]=P(sx*(dw/2+.06));box(ax?.12:t+.1,dh,ax?t+.1:.12,frame,fx,dh/2,fz,wg,false)}
+   flat(new THREE.PlaneGeometry(ax?dw:1,ax?1:dw),'#b5523b',px+ox*.9,.05,pz+oz*.9,g);
+   const sg=plane(o.bus?2.6:3.4,o.bus?.55:.72,new THREE.MeshBasicMaterial({map:textTex(o.name,'#14303d','#ffffff',512,112,o.name.length>14?44:54)}),px+ox*(t/2+.03),o.bus?h-.3:dh+(h-dh)/2,pz+oz*(t/2+.03),Math.atan2(ox,oz),wg);
+   o.doorOut={x:px+ox*1.9,z:pz+oz*1.9,ry:Math.atan2(-ox,-oz)};
+   if(sl>2.4){win(-(dw/2+sl/2));win(dw/2+sl/2)}
+  } else {seg(0,len);if(!(o.bus&&k==='e')){const n=Math.max(1,Math.floor(len/3.6));for(let i=0;i<n;i++)win(-len/2+len*(i+.5)/n)}}
+ }
+ let roof;
+ if(o.bus){roof=new THREE.Group();g.add(roof);box(w+.12,.22,d+.12,o.roof,x,h+.11,z,roof);
+  for(const sx of[-1,1])for(const sz of[-1,1]){const wh=cyl(.45,.45,.3,'#222222',x+sx*(w/2-1.4),.45,z+sz*(d/2+.12),g,16);wh.rotation.x=PI/2;cyl(.2,.2,.32,'#cccccc',x+sx*(w/2-1.4),.45,z+sz*(d/2+.12),g,10).rotation.x=PI/2}
+  box(1,1.5,d-.2,o.wall,x+w/2+.5,.95,z,g);addCol(x+w/2+.5,z,1,d-.2);box(.08,.7,d-.6,glass,x+w/2+1.02,1.35,z,g,false);
+  for(const sz of[-1,1]){sph(.13,M('#fff7c2',{emissive:'#fff2a0',emissiveIntensity:.6}),x+w/2+1.02,.7,z+sz*(d/2-.45),g,8,false);box(w,.22,.03,'#ffffff',x,1.0,z+sz*(d/2+.16),g,false)}
+ } else {const rh=Math.min(w,d)*.38,gg=new THREE.CylinderGeometry(1,1,1,3);gg.rotateZ(PI/2);gg.rotateX(-PI/2);gg.translate(0,.5,0);
+  roof=new THREE.Mesh(gg,M(o.roof,{flatShading:true}));const along=w>=d;
+  roof.scale.set(along?w+.7:d+.7,rh/1.5,(along?d+.9:w+.9)/1.732);if(!along)roof.rotation.y=PI/2;add(roof,g,x,h,z)}
+ OCC.push(wg,roof);Object.assign(o,{roofC:o.roof,h,g,wg,roof,inside:p=>Math.abs(p.x-x)<w/2-.15&&Math.abs(p.z-z)<d/2-.15});B[o.id]=o;return o}
+function fb(w,h,d,c,x,z,y0=0,col=true,p){const m=box(w,h,d,c,x,y0+h/2,z,p);if(col)addCol(x,z,w,d);return m}
+function bed(x,z,c,p){fb(1.4,.42,2.4,'#ffffff',x,z,0,true,p);box(1.44,.14,1.5,c,x,.47,z+.42,p);box(.9,.14,.42,'#ffffff',x,.5,z-.85,p);box(1.5,.9,.12,'#b98b5e',x,.45,z-1.24,p)}
+function rtable(x,z,c){cyl(.7,.7,.08,c||'#a0724a',x,.76,z);cyl(.07,.1,.74,c||'#a0724a',x,.37,z,null,8);CIR.push({x,z,r:.75})}
+function chair(x,z,c){box(.45,.08,.45,c||'#7a5236',x,.44,z);for(const a of[-1,1])for(const b of[-1,1])box(.05,.44,.05,c||'#7a5236',x+a*.18,.22,z+b*.18)}
+function plant(x,z){cyl(.25,.2,.45,'#c8643c',x,.22,z,null,10);sph(.38,'#3f8f4f',x,.75,z,null,10);CIR.push({x,z,r:.35})}
+function spines(w,h){return canvasTex(256,256,(g)=>{g.fillStyle='#6b4428';g.fillRect(0,0,256,256);for(let r=0;r<3;r++){let x=4;while(x<250){const bw=8+Math.random()*12,bh=58+Math.random()*20;g.fillStyle=pick(['#c0392b','#2e86c1','#27ae60','#f1c40f','#8e44ad','#e67e22','#16a085','#ecf0f1','#d35400']);g.fillRect(x,r*85+80-bh,bw,bh);x+=bw+1.5}g.fillStyle='#4a2e1a';g.fillRect(0,r*85+80,256,6)}})}
+
+const PATHS=[];let pathN=0;
+function path(x1,z1,x2,z2,w=2.4){const dx=x2-x1,dz=z2-z1,Ln=Math.hypot(dx,dz);const g=new THREE.PlaneGeometry(w,Ln+w*.4);g.rotateX(-PI/2);const m=new THREE.Mesh(g,M('#e9d7a8'));m.rotation.y=Math.atan2(dx,dz);add(m,scene,(x1+x2)/2,.03+(pathN++)*.0015,(z1+z2)/2,false);PATHS.push([x1,z1,x2,z2])}
+function segD(x,z,s){const [a,b,c,d]=s,vx=c-a,vz=d-b,l=vx*vx+vz*vz;let t=l?((x-a)*vx+(z-b)*vz)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(x-a-vx*t,z-b-vz*t)}
+
+const NPC={},IA=[],LB=[],OCC=[];const RC=new THREE.Raycaster();
+let L,DOG,SEALS=[],GULLS=[],CLOUDS=[],SHELLS=[],foam,cakeMesh,carryM={},iceM,iceScoop,truckBoxes=[],roomBoxes=[],FRF={},easelTex;
+function ia(p,r,l,f,pr){IA.push({p,r,l,f,pr})}
+function label(o,txt,cls,y,vis,max){const e=document.createElement('div');e.className='lbl '+(cls||'');e.textContent=txt;$('labels').appendChild(e);const l={o,e,y:y||2.05,vis,max:max||15,on:false};LB.push(l);return l}
+function say(o,txt,sec){o.talk=Math.min(sec||3,2.4);if(!o.bub){const e=document.createElement('div');e.className='bub';$('labels').appendChild(e);o.bub={o,e,y:(o.by||2.4),t:0,on:false};BUBS.push(o.bub)}o.bub.e.textContent=txt;o.bub.t=sec||3.2}
+const BUBS=[];
+
+const KORB=[[-22,67],[-15,68.5],[13,68.5],[20,67]];
+const TABLES=[{x:-4,z:-20.5},{x:2.5,z:-18.5},{x:5,z:-14}];
+const SEALPOS=[];const SEALN=['Kuddel','Smilla','Hein'];
+const OMIS=[{k:1,h:'Ich genieße die Seeluft – am liebsten im Strandkorb!'},{x:47,z:-34.5,h:'Ich bin da, wo nachts ein Licht über das Meer leuchtet.'},{x:11.5,z:3.2,h:'Hmm, ich hätte Lust auf etwas Kaltes und Süßes …'},{x:25,z:-11.4,h:'Ich stöbere zwischen vielen, vielen Seiten.'},{x:-36,z:-13,h:'Ich war auch mal Schülerin – rate, wo ich warte!'},{x:5.2,z:55,h:'Ich schaue so gern beim Tanzen zu.'},{x:-38.5,z:45,h:'Ich besuche die Kleinen mit den Schnurrhaaren.'},{x:7,z:-9.6,h:'Ich trinke gern Tee – direkt vor dem Hotel.'}];
+
+function build(){
+ /* Insel, Wasser */
+ const isl=cyl(80,86,2,'#efd9a6',0,-1,0,scene,72,false);isl.receiveShadow=true;
+ flat(new THREE.CircleGeometry(62,72),'#8cc66b',0,.02,0);
+ waterM=flat(new THREE.PlaneGeometry(900,900),new THREE.MeshStandardMaterial({color:'#2c8fb3',roughness:.35,metalness:.1}),0,-.35,0);
+ foam=new THREE.Mesh(new THREE.RingGeometry(80,84,72),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.5}));foam.rotation.x=-PI/2;add(foam,scene,0,-.28,0,false);
+ for(let i=0;i<18;i++){const a=sr()*PI*2,r=20+sr()*36;const p=flat(new THREE.CircleGeometry(2+sr()*3,16),'#9bd07a',Math.cos(a)*r,.025,Math.sin(a)*r)}
+ /* Gebäude + Wege */
+ BD.forEach(building);
+ flat(new THREE.CircleGeometry(7,40),'#e2cf9c',0,.06,8);
+ cyl(2,2.2,.6,'#d9d4c7',0,.3,8,null,24);flat(new THREE.CircleGeometry(1.75,24),M('#5ab8d8',{roughness:.2}),0,.62,8);cyl(.25,.3,1.6,'#d9d4c7',0,1,8,null,10);sph(.35,'#ffffff',0,1.95,8,null,12);CIR.push({x:0,z:8,r:2.3});
+ BD.forEach(b=>{if(b.id==='bus'||b.far)return;path(0,8,b.doorOut.x,b.doorOut.z)});
+ path(0,8,0,54.5,2.8);path(0,46.3,B.bus.doorOut.x,B.bus.doorOut.z);path(0,8,44,-34);path(0,8,-12,0);path(-12,0,-74,0);
+ /* Promenade + Bühne */
+ box(64,.1,3,'#c9a476',0,.05,61.5,null,false);for(let x=-31;x<=31;x+=2)box(.08,.11,3,'#a6825a',x,.06,61.5,null,false);
+ box(7,.35,4,'#a0724a',0,.175,57);fb(.7,1.2,.7,'#222222',-3.1,58.6);fb(.7,1.2,.7,'#222222',3.1,58.6);
+ for(const sx of[-1,1])cyl(.22,.22,.05,'#555555',sx*3.1,.9,58.24,null,12).rotation.x=PI/2;
+ const bn=plane(4,.7,new THREE.MeshBasicMaterial({map:textTex('Promenaden-Bühne','#ff5f57','#ffffff')}),0,2.6,59,PI);cyl(.06,.06,2.6,'#555555',-2,1.3,59);cyl(.06,.06,2.6,'#555555',2,1.3,59);
+ /* Strandkörbe */
+ KORB.forEach(([x,z],i)=>{const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);KORBG[i]=g;const wk=M('#e8d2a6');const cl=new THREE.MeshStandardMaterial({map:stripes('#ffffff',['#2e86c1','#e74c3c','#27ae60','#f39c12'][i]),roughness:.9});
+  box(1.6,.45,.9,wk,0,.225,0,g);box(1.7,1.9,.14,wk,0,.95,-.55,g);for(const sx of[-1,1])box(.14,1.55,1.1,wk,sx*.8,.78,-.02,g);
+  const hood=box(1.7,.14,1.2,cl,0,1.92,.02,g);hood.rotation.x=-.12;box(1.42,1.25,.03,cl,0,1.15,-.47,g,false);box(1.42,.1,.8,cl,0,.5,.03,g,false);
+  addCol(x,z-.55,1.7,.16);addCol(x-.8,z,.16,1.1);addCol(x+.8,z,.16,1.1);
+  ia({x,z:z+1.05},1.6,()=>stormKorb(i)?'Strandkorb sichern':sitting===i?'Aufstehen':(sitting<0&&omiK!==i?'In den Strandkorb setzen':null),()=>stormKorb(i)?secureKorb(i):sitting===i?standUp():sitDown(i),l=>l==='Strandkorb sichern'?2:0)});
+ /* Leuchtturm */
+ {const x=50,z=-40;cyl(3,3.2,1,'#ffffff',x,.5,z,null,20);for(let i=0;i<6;i++){const r0=2.4-i*.14;cyl(r0-.14,r0,2.2,i%2?'#ffffff':'#d63a2f',x,1+i*2.2+1.1,z,null,20)}
+  cyl(2,2,.2,'#333333',x,14.3,z,null,20);cyl(1.1,1.1,1.4,M('#fff6b0',{emissive:'#ffe066',emissiveIntensity:.8,transparent:true,opacity:.85}),x,15.1,z,null,16,false);
+  const rc=new THREE.Mesh(new THREE.ConeGeometry(1.4,1.4,16),M('#d63a2f'));add(rc,scene,x,16.5,z);CIR.push({x,z,r:3.3})}
+ /* Umzugswagen */
+ {const tx=-15,tz=22;OCC.push(box(4.4,2.3,2.2,'#ffffff',tx,1.4,tz),box(1.4,1.6,2.1,'#3b7dd8',tx-2.9,1.05,tz));box(.05,.7,1.8,M('#a9dcf0',{roughness:.15}),tx-3.62,1.45,tz,null,false);
+  for(const a of[-1.6,1.4,-3])for(const sz of[-1,1])cyl(.42,.42,.3,'#222222',tx+a,.42,tz+sz*1.1,null,14).rotation.x=PI/2;
+  plane(3.4,.8,new THREE.MeshBasicMaterial({map:textTex('Umzüge Möwe','#ffffff','#3b7dd8')}),tx,1.6,tz+1.11,0);
+  plane(3.4,.8,new THREE.MeshBasicMaterial({map:textTex('Umzüge Möwe','#ffffff','#3b7dd8')}),tx,1.6,tz-1.11,PI);
+  addCol(tx-.7,tz,5.8,2.2);
+  [[-12.4,.25,21.6],[-12.4,.25,22.4],[-12.4,.75,22],[-11.8,.25,21.6],[-11.8,.25,22.4]].forEach(p=>{const b=box(.5,.5,.5,'#c89b62',p[0],p[1],p[2]);box(.52,.06,.12,'#e8d7b0',0,.25,0,b,false);truckBoxes.push(b)})}
+ /* Einrichtung */
+ furnishAll();
+ /* Bäume, Büsche, Dünen */
+ const KEEP=[[-15,22,5.5],[-18,29,6],[-21.3,28,2.5],[-74,0,4],[-46,42,7],[0,57,6],[24,50,6.5],[50,-40,5],[-11,20,2]].concat(OMIS.filter(o=>o.x!=null).map(o=>[o.x,o.z,2.5]));
+ const free=(x,z,m)=>{if(Math.hypot(x,z-8)<10)return false;const r=Math.hypot(x,z);if(r>57||r<6)return false;for(const b of BD)if(Math.abs(x-b.x)<b.w/2+m+(b.bus?1.5:0)&&Math.abs(z-b.z)<b.d/2+m)return false;for(const s of PATHS)if(segD(x,z,s)<2.7)return false;for(const k of KEEP)if(Math.hypot(x-k[0],z-k[1])<k[2])return false;return true};
+ let n=0,tries=0;while(n<46&&tries<3000){tries++;const a=sr()*PI*2,r=8+sr()*49,x=Math.cos(a)*r,z=Math.sin(a)*r;if(!free(x,z,3))continue;if(n%3===2)bush(x,z);else pine(x,z,.8+sr()*.5);n++}
+ [160,198,215,233,250,270,290,345,8,24,40].forEach(dg=>{const a=dg*PI/180,x=Math.cos(a)*67,z=Math.sin(a)*67;const d=sph(1,'#ead39c',x,0,z,null,16);d.scale.set(4,1.4,2.4);d.rotation.y=-a;CIR.push({x:x+Math.sin(a)*0,z,r:2.6});
+  for(let i=0;i<7;i++){const gx=x+(sr()-.5)*5,gz=z+(sr()-.5)*3;const c=new THREE.Mesh(new THREE.ConeGeometry(.12,.8,4),M('#7fa65a'));add(c,scene,gx,1.2,gz,false)}});
+ /* Möwen, Wolken, Boote */
+ for(let i=0;i<7;i++){const G=gullMake();G.a=sr()*PI*2;G.r=18+sr()*45;G.y=11+sr()*9;G.v=.18+sr()*.15;G.c=[(sr()-.5)*30,(sr()-.5)*30];scene.add(G.g);GULLS.push(G)}
+ for(let i=0;i<9;i++){const g=new THREE.Group();for(let j=0;j<4;j++)sph(3+sr()*3,M('#ffffff',{roughness:1}),j*4-6,sr()*2,sr()*3,g,10,false);g.position.set((sr()-.5)*260,45+sr()*20,(sr()-.5)*260);scene.add(g);CLOUDS.push(g)}
+ [[60,-95],[-30,-100],[-105,22]].forEach(([x,z],i)=>{const g=new THREE.Group();g.position.set(x,-.2,z);g.rotation.y=i*1.7;scene.add(g);box(1.4,.7,4,'#ffffff',0,.2,0,g);box(1.42,.15,4.02,['#d63a2f','#1f3c7a','#27ae60'][i],0,.4,0,g,false);cyl(.07,.07,5,'#8b5e3c',0,2.9,.3,g,6);const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(0,4.2);sh.lineTo(2.6,0);sh.lineTo(0,0);const s=new THREE.Mesh(new THREE.ShapeGeometry(sh),M('#fffaf0',{side:THREE.DoubleSide}));s.rotation.y=PI/2;add(s,g,0,.7,.35);g.userData.b=i;CLOUDS.push(g);g.userData.boat=true});
+ /* Muscheln */
+ for(let i=0;i<16;i++){let x,z,a,r;do{a=sr()*PI*2;r=64+sr()*12;x=Math.cos(a)*r;z=Math.sin(a)*r}while(Math.hypot(x-50,z+40)<6||Math.hypot(x+46,z-42)<7||(Math.abs(x)<33&&z>58&&z<64));
+  const glassy=i%4===3;const m=glassy?box(.16,.06,.12,M('#7fe0d0',{transparent:true,opacity:.85,roughness:.1}),x,.06,z):sph(.13,M(i%2?'#ffd0c2':'#fff2e0'),x,.05,z,null,10);if(!glassy)m.scale.set(1,.45,.8);m.rotation.y=sr()*6;
+  const sh={m,x,z,on:true,t:0,glassy};SHELLS.push(sh);ia({x,z},1.6,()=>sh.on?(glassy?'Strandglas aufheben':'Muschel aufheben'):null,()=>pickShell(sh))}
+ buildExtras();
+ /* Figuren */
+ makePeople();
+}
+function pine(x,z,s){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);scene.add(g);cyl(.18,.24,1.6,'#7a5232',0,.8,0,g,8);const c=M('#2f6b3f',{flatShading:true});add(new THREE.Mesh(new THREE.ConeGeometry(1.3,2.2,8),c),g,0,2.3,0);add(new THREE.Mesh(new THREE.ConeGeometry(.95,1.8,8),c),g,0,3.3,0);CIR.push({x,z,r:.45*s})}
+function bush(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);[[0,.5,0,.6],[.4,.4,.2,.45],[-.35,.4,-.1,.45]].forEach(([a,b,c,r])=>sph(r,'#4f8f3f',a,b,c,g,10));for(let i=0;i<6;i++){const t=sr()*PI*2;sph(.07,'#ff7fa8',Math.cos(t)*.55,.5+sr()*.4,Math.sin(t)*.55,g,6,false)}CIR.push({x,z,r:.75})}
+function gullMake(){const g=new THREE.Group(),w=M('#ffffff'),t=M('#9aa3ad');const bd=sph(.18,w,0,0,0,g,8,false);bd.scale.set(.7,.6,1.6);const wl=new THREE.Group(),wr=new THREE.Group();g.add(wl,wr);box(.9,.03,.3,w,-.45,0,0,wl,false);box(.3,.031,.28,t,-.85,0,0,wl,false);box(.9,.03,.3,w,.45,0,0,wr,false);box(.3,.031,.28,t,.85,0,0,wr,false);sph(.07,'#ffd23f',0,.02,.3,g,6,false);return{g,wl,wr}}
+
+function furnishAll(){
+ /* Zuhause */
+ bed(-24.6,6.7,'#ffd166');bed(-21.9,6.7,'#59c3c3');
+ plane(.9,.35,new THREE.MeshBasicMaterial({map:textTex('Lene','#ffd166','#14303d',256,96,56)}),-24.6,1.12,5.55,0);
+ plane(.9,.35,new THREE.MeshBasicMaterial({map:textTex('Elsa','#59c3c3','#14303d',256,96,56)}),-21.9,1.12,5.55,0);
+ fb(2,.75,.8,'#d9b48a',-17.6,5.7);box(.9,1.2,.05,M('#cfeaf5',{roughness:.05,metalness:.6}),-17.6,1.75,5.2,null,false);box(1,1.3,.04,'#ffffff',-17.6,1.75,5.18,null,false);
+ {const g=new THREE.Group();g.position.set(-17.2,.8,5.75);scene.add(g);const hd=cyl(.025,.025,.3,'#ff8fb1',0,0,0,g,8);hd.rotation.z=PI/2;box(.16,.05,.09,'#ff8fb1',.2,0,0,g)}
+ fb(.8,2.2,2,'#f5f0e6',-14.6,8.5);box(.02,2,.02,'#b5a68a',-15.01,1.1,8.5,null,false);
+ fb(.9,.45,2.4,'#e07a5f',-25.4,12);box(.25,.5,2.4,'#e07a5f',-25.75,.7,12);sph(.22,'#ffd166',-25.3,.65,11.3,null,10);
+ flat(new THREE.CircleGeometry(1.3,28),'#f2cc8f',-21,.06,11.5);
+ fb(2.4,.9,.7,'#ffffff',-16,14.4);box(2.4,.05,.72,'#9aa3ad',-16,.92,14.4,null,false);plant(-25.3,14.3);
+ ia({x:-17.6,z:6.6},1.6,()=>'Haare bürsten',brush);
+ ia({x:-15.5,z:8.5},1.5,()=>'Kleiderschrank öffnen',wardrobe);
+ ia({x:-24.6,z:8.6},1.5,()=>'Schlafen gehen',sleep);
+ /* Hotel */
+ fb(4,1.05,.9,'#7a5236',-7,-14.4);box(4.1,.06,1,'#c9a476',-7,1.08,-14.4,null,false);sph(.07,'#d4af37',-5.6,1.15,-14.2,null,8);
+ box(2.4,1.2,.05,'#e9e1cf',-7,2,-24.8,null,false);
+ fb(6.5,.95,1,'#e8e8e8',6.5,-24.3);box(1,.8,.05,'#333333',8.6,.5,-23.78,null,false);box(6.6,.06,1.04,'#9aa3ad',6.5,.97,-24.3,null,false);
+ cakeMesh=new THREE.Group();cyl(.32,.32,.03,'#ffffff',0,0,0,cakeMesh,18);cakeMesh.cake=cyl(.25,.25,.18,'#e8485a',0,.1,0,cakeMesh,18);cakeMesh.position.set(4.2,1.02,-24.2);scene.add(cakeMesh);cakeMesh.visible=false;
+ TABLES.forEach(t=>rtable(t.x,t.z,'#ffffff'));
+ [[-4.95,-20.5],[-3.05,-20.5],[1.55,-18.5],[3.45,-18.5],[5,-13.05]].forEach(([x,z])=>chair(x,z));
+ box(1.2,3.2,.05,'#7c2d2a',0,.03,-14.5,null,false).rotation.x=-PI/2;
+ plant(-10.2,-12);plant(10.2,-12);plant(10.2,-24.2);
+ {const pic=plane(2,1.2,new THREE.MeshBasicMaterial({map:canvasTex(256,150,(g,w,h)=>{g.fillStyle='#a4d9ef';g.fillRect(0,0,w,h);g.fillStyle='#2c8fb3';g.fillRect(0,95,w,55);g.strokeStyle='#fff';g.lineWidth=6;g.beginPath();g.moveTo(80,60);g.quadraticCurveTo(105,35,128,60);g.quadraticCurveTo(151,35,176,60);g.stroke()})}),0,2.2,-24.83,0)}
+ /* Eisperle */
+ fb(1,1.05,4.2,'#ffffff',19.6,8);box(1,.35,4.2,M('#cfeffa',{transparent:true,opacity:.45,roughness:.05}),19.6,1.22,8,null,false);
+ FLAV.forEach((f,i)=>box(.6,.12,.6,f.c,19.6,1.12,6.4+i*.8,null,false));
+ plane(3,1.3,new THREE.MeshBasicMaterial({map:canvasTex(300,130,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='#e85d8a';g.font='600 26px Fredoka, sans-serif';g.fillText('Eisperle – 1 Kugel 2 €',14,34);g.font='20px Fredoka, sans-serif';g.fillStyle='#14303d';FLAV.forEach((f,i)=>{g.fillStyle=f.c;g.beginPath();g.arc(24+(i%3)*96,72+Math.floor(i/3)*34,9,0,7);g.fill();g.fillStyle='#14303d';g.fillText(f.n,38+(i%3)*96,79+Math.floor(i/3)*34)})})}),21.83,2.2,8,-PI/2);
+ rtable(16,5.8,'#ffffff');rtable(16,10.2,'#ffffff');chair(16,5);chair(16,11);
+ {const aw=box(.9,.1,3.2,new THREE.MeshStandardMaterial({map:stripes('#ffffff','#e85d8a')}),13.5,2.75,8);aw.rotation.z=-.25}
+ /* Schule */
+ plane(5,1.7,new THREE.MeshBasicMaterial({map:canvasTex(500,170,(g,w,h)=>{g.fillStyle='#24513b';g.fillRect(0,0,w,h);g.fillStyle='#f4f1e6';g.font='600 40px Fredoka, sans-serif';g.textAlign='center';g.fillText('Willkommen in der',w/2,70);g.fillText('Inselschule!',w/2,125)})}),-30,1.75,-27.82,0);
+ fb(2,.8,.9,'#a0724a',-30,-25.8);
+ const SEATS=[];[-34,-30,-26].forEach(x=>[-22.5,-19.6].forEach(z=>{fb(1.4,.72,.7,'#d8b07a',x,z);chair(x,z+.75);SEATS.push({x,z:z+.75})}));
+ window._seats=SEATS;
+ box(.5,1.9,3,'#8b5e3c',-37.6,.95,-22);plane(2.8,1.6,new THREE.MeshBasicMaterial({map:spines()}),-37.33,1,-22,PI/2);
+ sph(.35,'#3a8fd8',-23,1.25,-27.2,null,14);cyl(.05,.12,.9,'#8b5e3c',-23,.45,-27.2,null,8);
+ /* Bücherschmöker */
+ fb(6,2.2,.5,'#8b5e3c',25.5,-13.5);plane(5.8,2,new THREE.MeshBasicMaterial({map:spines()}),25.5,1.1,-13.24,0);
+ fb(.5,2.2,2.6,'#8b5e3c',30.05,-11.8);plane(2.4,2,new THREE.MeshBasicMaterial({map:spines()}),29.79,1.1,-11.8,-PI/2);
+ fb(.8,1,2.2,'#a0724a',27.6,-7.6);for(let i=0;i<4;i++)box(.4,.08,.28,pick(['#c0392b','#2e86c1','#27ae60','#f1c40f']),27.6,1.05+i*.08,-7.2,null,false);
+ fb(.9,.5,.9,'#3f8f8f',23,-12.4);box(.9,.6,.2,'#3f8f8f',23,.8,-12.8);
+ /* Friedas Haus (leer, wird eingerichtet) */
+ for(let i=0;i<5;i++){const b=box(.6,.5,.6,'#c89b62',-9.8+(i%3)*1.2,.25+Math.floor(i/3)*.5,31.5+(i%2)*.3);b.visible=false;roomBoxes.push(b)}
+ ia({x:-11.7,z:20.9},1.9,()=>!S.moved&&S.boxes<5&&!L.carry&&truckLeft()>0?'Umzugskiste nehmen':null,takeBox);
+ ia({x:-8,z:29.4},2.3,()=>L.carry==='box'?'Kiste hier abstellen':null,dropBox);
+ EINR.forEach(e=>ia({x:e.x,z:e.z},1.9,()=>S.boxes>=5&&!S.moved&&!S.einr.includes(e.id)&&!L.carry?e.l:null,()=>doEinr(e.id)));
+ S.einr.forEach(id=>furnishFrieda(id));
+ /* Ambas Haus */
+ fb(1.6,.75,.8,'#ffffff',15,33.5);box(.6,.32,.25,'#e94f64',15,.92,33.5,null);box(.12,.3,.25,'#e94f64',14.75,1.2,33.5,null,false);
+ {const m=new THREE.Group();m.position.set(11.4,0,33.6);scene.add(m);cyl(.03,.03,1,'#333333',0,.5,0,m,6);const d=cyl(.16,.32,.7,new THREE.MeshStandardMaterial({map:designTex('moewe')}),0,1.15,0,m,16);cyl(.2,.16,.4,'#f2b632',0,1.65,0,m,14);CIR.push({x:11.4,z:33.6,r:.4})}
+ bed(8.5,32.6,'#c39bd3');
+ [['#e74c3c',16.4,27.5],['#3498db',16.4,28.3],['#f1c40f',16.4,29.1],['#27ae60',16.4,29.9]].forEach(([c,x,z])=>{const r=cyl(.18,.18,1.2,c,x,.2,z,null,12);r.rotation.x=PI/2});addCol(16.4,28.7,.4,3.2);
+ {cyl(.03,.03,1.7,'#888888',7.6,.85,26.8,null,6);cyl(.03,.03,1.7,'#888888',9.6,.85,26.8,null,6);const rod=cyl(.025,.025,2,'#888888',8.6,1.7,26.8,null,6);rod.rotation.z=PI/2;['#ff6fae','#ffd447','#7fd3c4','#8e7cc3'].forEach((c,i)=>box(.4,.7,.06,c,7.9+i*.45,1.3,26.8,null,false));addCol(8.6,26.8,2.2,.4)}
+ /* Omi Almis Haus */
+ {cyl(.03,.03,1.8,'#d4af37',39.8,.9,15.5,null,6);cyl(.03,.03,1.8,'#d4af37',39.8,.9,20.5,null,6);const rod=cyl(.025,.025,5,'#d4af37',39.8,1.8,18,null,6);rod.rotation.x=PI/2;['#ff4f9a','#ffd400','#1f6fa8','#27ae60','#ff8c42','#8e44ad','#ffffff','#e74c3c'].forEach((c,i)=>box(.08,.9,.5,c,39.8,1.3,15.8+i*.6,null,false));addCol(39.8,18,.4,5.2)}
+ fb(1.2,.75,.7,'#ffffff',35,14.8);plane(.4,.3,new THREE.MeshBasicMaterial({color:'#fff7a8'}),35,.76,14.8,0).rotation.x=-PI/2;
+ fb(1,.5,1,'#ff4f9a',38.6,21);box(1,.6,.2,'#ff4f9a',38.6,.8,21.4);
+ [['#ffd400',33,14.6],['#1f6fa8',33.6,14.6]].forEach(([c,x,z])=>{cyl(.3,.3,.02,c,x,1.5,z,null,18);cyl(.15,.17,.15,c,x,1.6,z,null,14)});cyl(.04,.04,1.5,'#8b5e3c',33.3,.75,14.6,null,6);
+ ia({x:35,z:15.8},1.6,()=>'Omis Zettel lesen',()=>dlg('Zettel von Omi Almi','Bin unterwegs, ihr Lieben!\nWer mich findet, bekommt was von mir.\n\nKleiner Hinweis: '+omiSpot().h));
+ /* Seehundstation */
+ fb(.8,1.2,3,M('#7fc8e8',{transparent:true,opacity:.6,roughness:.1}),-53.4,30);for(let i=0;i<4;i++)sph(.08,'#ff8c42',-53.4,.4+i*.2,29+i*.6,null,6,false);
+ fb(1.6,.75,.8,'#cfcfcf',-50,26.6);fb(1.2,1,.8,'#ffffff',-46,26.6);
+ plane(2,1.2,new THREE.MeshBasicMaterial({map:canvasTex(220,130,(g,w,h)=>{g.fillStyle='#ffffff';g.fillRect(0,0,w,h);g.fillStyle='#2b6e8a';g.font='600 22px Fredoka, sans-serif';g.fillText('Unsere Heuler',14,30);g.font='18px Fredoka, sans-serif';g.fillStyle='#14303d';SEALN.forEach((n,i)=>g.fillText('• '+n,20,62+i*24))})}),-50,1.9,26.15,0);
+ {const cx=-46,cz=42;const rim=new THREE.Mesh(new THREE.CylinderGeometry(4.6,4.6,.7,40,1,true),M('#b8bec4',{side:THREE.DoubleSide}));add(rim,scene,cx,.35,cz);flat(new THREE.RingGeometry(4.5,5,40),'#cfd5da',cx,.71,cz);flat(new THREE.CircleGeometry(4.55,40),M('#3aa3c9',{roughness:.15}),cx,.4,cz);CIR.push({x:cx,z:cz,r:4.95});
+  [20,140,260].forEach((dg,i)=>{const a=dg*PI/180;const s=sealMake();const x=cx+Math.cos(a)*2.3,z=cz+Math.sin(a)*2.3;s.g.position.set(x,.45,z);s.g.rotation.y=Math.random()*6;s.i=i;scene.add(s.g);SEALS.push(s);label(s,SEALN[i],'',1.1,null,12);
+   ia({x,z},3.4,()=>feed&&L.carry==='fish'&&!feed.fed.includes(i)?SEALN[i]+' füttern':(feed?null:SEALN[i]+' beobachten'),()=>sealAct(i))});
+  cyl(.3,.25,.5,'#2e86c1',-40.6,.25,42,null,12);for(let i=0;i<3;i++){const f=sph(.12,'#c0c8d0',-40.6+(i-1)*.1,.55,42,null,6);f.scale.z=2}CIR.push({x:-40.6,z:42,r:.35});
+  ia({x:-40.6,z:42},1.7,()=>feed&&L.carry!=='fish'&&feed.fed.length<3?'Fische aus dem Eimer nehmen':null,()=>{L.carry='fish';toast('Du hast Fische! Füttere jetzt einen Seehund.')});
+  plane(2.6,.6,new THREE.MeshBasicMaterial({map:textTex('Seehundbecken','#2b6e8a','#ffffff')}),cx,1.6,cz-5.2,PI);cyl(.05,.05,1.4,'#555555',cx-1,.7,cz-5.25);cyl(.05,.05,1.4,'#555555',cx+1,.7,cz-5.25)}
+ /* Redaktionsbus */
+ fb(1.4,.72,.6,'#ffffff',21.2,51.3);box(.5,.03,.35,'#9aa3ad',21.2,.74,51.25,null,false);const scr=box(.5,.32,.02,'#222c33',21.2,.91,51.45,null,false);scr.rotation.x=-.2;box(.25,.02,.3,'#ffd447',21.7,.74,51.2,null,false);
+ {const e=new THREE.Group();e.position.set(23.6,0,51.25);scene.add(e);for(const sx of[-1,1]){const l=cyl(.03,.03,1.6,'#8b5e3c',sx*.35,.8,0,e,6);l.rotation.z=-sx*.08}easelTex=canvasTex(300,220,(g)=>drawSketch(g,300,220,'leuchtturm'));const bd=plane(.8,.6,new THREE.MeshBasicMaterial({map:easelTex}),0,1.25,.05,0,e);bd.rotation.x=-.1;bd.rotation.y=PI;CIR.push({x:23.6,z:51.25,r:.35})}
+ cyl(.3,.25,.35,'#d9b36a',25.6,.18,51.2,null,12);sph(.15,'#ff6fae',25.5,.35,51.2,null,8);sph(.13,'#7fd3c4',25.75,.34,51.1,null,8);CIR.push({x:25.6,z:51.2,r:.32});
+ fb(.6,.35,.45,'#c0392b',27.3,51.25);box(.62,.06,.47,'#d4af37',27.3,.36,51.25,null,false);
+ fb(1.5,.4,.5,'#ff9f80',21.2,48.7);
+ {const t=canvasTex(512,64,(g)=>{for(let i=0;i<16;i++){g.fillStyle=['#ff5f57','#ffd447','#7fd3c4','#ff9fb5'][i%4];g.beginPath();g.moveTo(i*32,0);g.lineTo(i*32+32,0);g.lineTo(i*32+16,54);g.fill()}});const b=plane(7.6,.3,new THREE.MeshBasicMaterial({map:t,transparent:true,side:THREE.DoubleSide}),24,2.45,50,0);}
+ ia({x:21.2,z:50.4},1.15,()=>'Artikel schreiben',writeMenu);
+ ia({x:23.6,z:50.4},1.15,()=>kidFollow?'Mit '+NPC.mia.name+' malen':'Elsas Skizzenbuch ansehen',()=>sketchModal(kidFollow?'mia':pick(['lene','lieselotte','leuchtturm'])));
+ ia({x:25.6,z:50.4},1.15,()=>'Ambas Nähkorb (Outfit)',wardrobe);
+ ia({x:27.3,z:50.4},1.15,()=>'Friedas Schmuckkiste',()=>dlg('Friedas Schmuckkiste','Muscheln & Strandglas: '+S.shells+'\nDein Schmuck: '+(S.jewelry.map(j=>JW[j].n).join(', ')||'noch keiner')+'\n\nTipp: Frieda macht dir aus 3 Muscheln neuen Schmuck.'));
+ /* Hotel-Tische */
+ TABLES.forEach((t,i)=>{ia(t,2.3,()=>L.carry==='cake'&&waitT===i?'Kuchen servieren':(i===1&&kidFollow?'Kind zurückbringen':'Mit den Gästen quatschen'),()=>tableAct(i),lab=>lab==='Kuchen servieren'||lab==='Kind zurückbringen'?2:0);
+  TL[i]=label({g:{position:new THREE.Vector3(t.x,0,t.z)}},'Wartet auf Kuchen','want',1.9,()=>waitT===i,18)});
+ ia({x:4.2,z:-23.1},1.4,()=>cakeReady&&!L.carry?'Kuchen nehmen':null,takeCake);
+}
+const EINR=[{id:'bett',l:'Bett aufbauen',x:-11.4,z:30.6},{id:'regal',l:'Regal einräumen',x:-4.6,z:29.5},{id:'tisch',l:'Schmucktisch aufstellen',x:-5,z:32}];
+function furnishFrieda(id){if(id==='bett'){bed(-11.4,32.6,'#9ad1f5');for(let i=0;i<6;i++)sph(.07,pick(['#ffd0c2','#fff2e0','#7fe0d0']),-12.6+i*.45,2.1-Math.abs(i-2.5)*.08,34.3,null,6,false)}
+ if(id==='regal'){fb(.5,1.8,2.4,'#c08a5a',-3.4,29.5);for(let i=0;i<6;i++)box(.3,.25,.12,pick(['#c0392b','#2e86c1','#27ae60','#f1c40f']),-3.45,.75+Math.floor(i/3)*.6,28.7+(i%3)*.6,null,false)}
+ if(id==='tisch'){fb(1.4,.75,.7,'#ffffff',-5,33.4);for(let i=0;i<8;i++)sph(.05,pick(['#ffd0c2','#7fe0d0','#ffb3c7','#fff2e0']),-5.5+i*.14,.8,33.3,null,6,false)}}
+
+/* ================= Personen ================= */
+const PEOPLE={
+ elsa:['Elsa',{hair:'bob',hc:'#6a4128',eye:'#6b4a2a',top:'#7cc6b6',bot:'#f2a65a',bt:'rock',shoe:'#e86a5a',apron:1},6.5,-23.2,PI],
+ amba:['Amba',{hair:'curly',hc:'#1f1612',skin:'#9c6644',eye:'#3b2a1a',brow:'#1f1612',top:'#f2b632',bot:'#2a9d8f',bt:'rock'},15,32.4,0],
+ frieda:['Frieda',{hair:'long',hc:'#b8632e',skin:'#f6d8c2',eye:'#3f8a5a',top:'#6fb1e3',bot:'#2f4f8a',bt:'shorts',shoe:'#ffd447'},-10.6,20.3,-PI/2],
+ mats:['Mats',{hair:'short',hc:'#3a2a1e',skin:'#e8bf9a',eye:'#4a3a2a',top:'#e04848',bot:'#555c66',cap:'#222222',s:1.05},0,57.2,PI],
+ nora:['Nora',{hair:'pony',hc:'#6b4226',skin:'#f0c9a8',top:'#2f7a52',bot:'#3a4a36',shoe:'#3b3b3b',s:1.1},-46,32.4,PI/2],
+ mama:['Mama',{hair:'long',hc:'#e2c46e',top:'#ffffff',bot:'#24496b',bt:'rock',shoe:'#24496b',s:1.13},-6.2,-15.6,0],
+ papa:['Papa',{hair:'short',hc:'#7a5a3a',skin:'#eec39c',top:'#5b88b5',bot:'#2e3440',shoe:'#5a3a22',s:1.18},-8.2,-15.6,0],
+ hansen:['Frau Hansen',{hair:'bun',hc:'#bdbdbd',top:'#9c4f7a',bot:'#4a4a4a',bt:'rock',glasses:1,s:1.1},28.7,-7.6,-PI/2],
+ petersen:['Frau Petersen',{hair:'bob',hc:'#2b2b2b',skin:'#d9a37e',top:'#e8e3d0',bot:'#5a6b7a',glasses:1,s:1.13},-30,-26.9,0],
+ jonte:['Jonte',{hair:'short',hc:'#d9b36a',top:'#ff9fb5',bot:'#ffffff',apron:1,s:1.12},20.8,8,-PI/2],
+ omi:['Omi Almi',{hair:'bun',hc:'#ececf2',top:'#ff4f9a',bot:'#1f6fa8',bt:'rock',shoe:'#ffd400',sun:1,hat:'#ffd400',s:1.05},40,10,0],
+ kowa:['Herr Kowalski',{hair:'short',hc:'#4a3a2a',top:'#6e8b3d',bot:'#3a3a3a',s:1.15},-4.95,-20.5,PI/2,1],
+ kowa2:['Frau Kowalski',{hair:'long',hc:'#3b2b20',top:'#d46a6a',bot:'#2b3a55',bt:'rock',s:1.1},-3.05,-20.5,-PI/2,1],
+ miamama:['Mias Mama',{hair:'bob',hc:'#c8a060',top:'#8e7cc3',bot:'#2f3e4e',s:1.1},1.55,-18.5,PI/2,1],
+ mia:['Mia',{hair:'pony',hc:'#e8c060',top:'#ffb3c7',bot:'#ff7a8a',bt:'rock',s:.72},3.45,-18.5,-PI/2,1],
+ jansen:['Herr Jansen',{hair:'short',hc:'#e6e6e6',top:'#2b4c7e',bot:'#3a3a3a',cap:'#1d2d4a',s:1.12},5,-13.05,PI,1]};
+function makePeople(){
+ for(const id in PEOPLE){const [n,o,x,z,ry,seat]=PEOPLE[id];const P=person(o);P.id=id;P.name=n;P.home={x,z,ry};P.g.position.set(x,0,z);P.g.rotation.y=ry;P.fy=0;scene.add(P.g);NPC[id]=P;P.by=2.25*P.s;
+  if(seat)setSit(P,true,.48);P.lbl=label(P,n,'',1.95,()=>!P.hideLbl,15);
+  ia(()=>P.g.position,id==='mats'?3.4:['jonte','hansen','mama','papa','petersen','imke'].includes(id)?3.2:2.6,()=>P===L?null:talkLabel(id),()=>talk(id),()=>FOL.find(f=>f.e===P)?-2.5:0)}
+ L=person({hair:'messy',hc:'#f1d27a',skin:'#f6d3b5',eye:'#4f86c6',brow:'#d9b45a',top:S.top.c,bot:S.bot.c,bt:S.bot.t,shoe:'#ff5f57'});L.fy=0;L.by=2.3;
+ L.g.position.set(-20,0,19);L.g.rotation.y=PI;scene.add(L.g);L.id='lene';L.name='Lene';L.home={x:-21,z:11.5,ry:0};NPC.lene=L;L.lbl=label(L,'Lene','',1.95,null,15);ia(()=>NPC.lene.g.position,2.6,()=>NPC.lene===L?null:'Mit Lene reden',()=>talk('lene'),()=>FOL.find(f=>f.e===NPC.lene)?-2.5:0);
+ const ck=new THREE.Group();cyl(.28,.28,.03,'#ffffff',0,0,0,ck,16);ck.cake=cyl(.22,.22,.16,'#e8485a',0,.09,0,ck,16);ck.position.set(0,1.0,.42);L.body.add(ck);carryM.cake=ck;
+ carryM.box=box(.5,.45,.45,'#c89b62',0,1.05,.42,L.body);
+ const fs=new THREE.Group();for(let i=0;i<3;i++){const f=sph(.07,'#c0c8d0',(i-1)*.1,0,0,fs,6);f.scale.z=2.4}fs.position.set(0,1.0,.4);L.body.add(fs);carryM.fish=fs;
+ iceM=new THREE.Group();const cn=new THREE.Mesh(new THREE.ConeGeometry(.05,.16,10),M('#d9a35f'));cn.rotation.x=PI;add(cn,iceM,0,0,0);iceScoop=sph(.06,'#f06a7e',0,.1,0,iceM,10);iceM.position.set(0,-.62,.06);L.arms[1].add(iceM);iceM.visible=false;
+ DOG=dogMake();DOG.g.position.set(-9.8,0,19.6);DOG.home={x:-9.8,z:19.6};DOG.by=1;scene.add(DOG.g);label(DOG,'Lieselotte','',.95,null,12);
+ ia(()=>DOG.g.position,1.3,()=>'Lieselotte streicheln',()=>{say(DOG,'Wuff! Wuff!',2);sfx.bark();DOG.jump=.6;if(NPC.elsa.g.position.distanceTo(L.g.position)<6)say(NPC.elsa,'Ohhh, ist die süß!',2.5);if(NPC.amba.g.position.distanceTo(L.g.position)<6)say(NPC.amba,'Sooo flauschig!',2.5)},()=>FOL.find(f=>f.e===DOG)?-3:-.6);
+ if(S.boxes>=5||S.moved)placeFrieda();
+ omiHide(false);
+ applyOutfit();updBoxes();extrasPeople();
+}
+function placeFriedaOld(){const F=NPC.frieda;if(S.moved){F.home={x:-5,z:32.3,ry:0};DOG.home={x:-7.5,z:31}}else{F.home={x:-6.2,z:30.2,ry:PI};DOG.home={x:-9.5,z:30.5}}F.g.position.set(F.home.x,0,F.home.z);F.g.rotation.y=F.home.ry;if(!walkOn)DOG.g.position.set(DOG.home.x,0,DOG.home.z)}
+
+/* ================= Zustand im Spiel ================= */
+let time=0,started=false,dlgOpen=false,phoneOpen=false,modalOpen=false,sitting=-1,curIn=null;
+let bake=null,cakeReady=null,waitT=0,waitCool=0,iceT=0,feed=null,walkOn=false,walkD=0,walkTold=false,kidFollow=false,FOL=[],omiI=0,omiK=-1,omiFound=false,matsT=0,matsPause=0,lessonOn=false,callT=75,callOn=false,yaw=0,pitchAdj=0,camD=9,camEff=9,curPitch=.38,saveT=0;
+
+function toast(msg,col){const e=document.createElement('div');e.className='t';e.textContent=msg;if(col==='adv')e.classList.add('adv');else if(col)e.style.borderLeftColor=col;const T=$('toast');T.appendChild(e);while(T.children.length>3)T.firstChild.remove();setTimeout(()=>e.remove(),3800)}
+function addMoney(n,why){S.money+=n;if(n>0)sfx.coin();toast((n>0?'+':'')+n+' € '+(why||''),'#2fb37a');updHUD()}
+function fade(fn){const f=$('fade');f.classList.add('on');setTimeout(()=>{fn();setTimeout(()=>f.classList.remove('on'),90)},380)}
+function face(P){const p=L.g.position,q=P.g.position;if(!P.sit)P.g.rotation.y=Math.atan2(p.x-q.x,p.z-q.z)}
+function dlg(name,text,opts){if(CUR!=='lene')text=text.replace(/\bLene\b/g,SNAME[CUR]);dlgOpen=true;$('dName').textContent=name;$('dText').textContent=text;const o=$('dOpts');o.innerHTML='';(opts&&opts.length?opts:[{t:'Okay'}]).forEach(op=>{const b=document.createElement('button');b.textContent=op.t;b.onclick=()=>{closeDlg();op.f&&op.f()};o.appendChild(b)});$('dlg').hidden=false}
+function closeDlg(){$('dlg').hidden=true;dlgOpen=false}
+function addStory(id){if(S.stories.includes(id)||S.articles.includes(id))return;S.stories.push(id);toast('Neue Story für die Inselzeitung: '+ST[id].n,'#2f7a52')}
+function tp(x,z,ry){L.g.position.set(x,0,z);if(ry!=null){L.g.rotation.y=ry;yaw=ry+PI}FOL.forEach((f,i)=>{const sp=slotPos(i);f.e.g.position.set(sp.x,0,sp.z);collide(f.e.g.position,.28)})}
+function goHome(P){if(!P||P===L)return;const h=homeOf(P);P.g.position.set(h.x,0,h.z);P.g.rotation.y=h.ry;setSit(P,false);if(PEOPLE[P.id]&&PEOPLE[P.id][5])setSit(P,true,.48);else if(h.sit)setSit(P,true,h.sit)}
+
+/* ---- Haare & Outfit ---- */
+function brush(){if(CUR!=='lene')return toast('Nur Lene hat so wilde Strubbelhaare – wechsle im Handy zu Lene!');if(L.brush>0)return;if(sitting>=0)standUp();if(S.strub<.08){toast('Deine Haare sind schon schön glatt!');return}L.brush=1.5;say(L,'Bürsten, bürsten …',1.4);setTimeout(()=>{S.strub=0;toast('Haare gebürstet – schön glatt!','#f0b429');updHUD()},1500)}
+function applyOutfit(){const P=NPC.lene||L;
+ P.topM.map=S.top.d?designTex(S.top.d):null;P.topM.color.set(S.top.d?'#ffffff':S.top.c);P.topM.needsUpdate=true;
+ P.botM.map=S.bot.d?designTex(S.bot.d):null;P.botM.color.set(S.bot.d?'#ffffff':S.bot.c);P.botM.needsUpdate=true;
+ setBottom(P,S.bot.t);P.neck.visible=S.jewelry.includes('kette');P.brace.visible=S.jewelry.includes('armband');P.clip.visible=S.jewelry.includes('spange')}
+const TOPC=['#ff7a8a','#ffd447','#7cc6b6','#6fb1e3','#ffffff','#8e7cc3','#ff9f43','#2f3e4e'],BOTC=['#3d6fb6','#24496b','#f2a65a','#ff7a8a','#2a9d8f','#ffffff','#333333'];
+function wardrobe(){modalOpen=true;const m=$('mBox');
+ const r=()=>{m.innerHTML='<h3>Kleiderschrank</h3><h4>Oberteil</h4><div class="sw">'+TOPC.map(c=>`<button data-tc="${c}" aria-label="Farbe" class="${!S.top.d&&S.top.c===c?'on':''}" style="background:${c}"></button>`).join('')+'</div>'+
+  (S.designs.length?'<h4>Von Amba genäht</h4><div class="tg">'+S.designs.map(d=>`<button data-ds="${d}" class="${S.top.d===d?'on':''}">${DES[d].n}</button>`).join('')+'</div>':'<p style="margin:0 0 8px;color:#5d7380">Amba kann dir besondere Sachen nähen!</p>')+
+  '<h4>Unten</h4><div class="tg">'+[['jeans','Lange Hose'],['rock','Rock'],['shorts','Shorts']].map(([k,n])=>`<button data-bt="${k}" class="${S.bot.t===k?'on':''}">${n}</button>`).join('')+'</div><div class="sw">'+BOTC.map(c=>`<button data-bc="${c}" aria-label="Farbe" class="${!S.bot.d&&S.bot.c===c?'on':''}" style="background:${c}"></button>`).join('')+'</div><button class="close" data-x="1">Fertig</button>'};
+ r();$('modal').hidden=false;
+ m.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.tc){S.top={c:d.tc,d:null};if(S.bot.d)S.bot.d=null}
+  if(d.ds){S.top={c:'#ffffff',d:d.ds};if(DES[d.ds].dress)S.bot={t:'rock',c:'#ffffff',d:d.ds};else if(S.bot.d)S.bot.d=null}
+  if(d.bt){S.bot.t=d.bt;S.bot.d=null}
+  if(d.bc){S.bot.c=d.bc;S.bot.d=null}
+  if(d.x){closeModal();return}applyOutfit();r()}}
+function closeModal(){$('modal').hidden=true;modalOpen=false;$('mBox').onclick=null}
+function sleep(){if(sleeping)return;sleeping=true;fade(goToBed)}
+
+/* ---- Strandkorb ---- */
+function sitDown(i){const [x,z]=KORB[i];sitting=i;L.g.position.set(x,0,z+.05);L.g.rotation.y=0;setSit(L,true,.52);if(kidFollow)say(NPC.mia,'Ich will auch in den Strandkorb!',2.5)}
+function standUp(){if(sitting<0)return;const [x,z]=KORB[sitting];sitting=-1;setSit(L,false);L.g.position.set(x,0,z+1.3)}
+
+/* ---- Hotel & Kuchen ---- */
+function startBake(c){bake={t:0,c};say(NPC.elsa,'Ab in den Ofen mit dem '+c.n+'!',3);toast('Der '+c.n+' ist im Ofen …')}
+function takeCake(){if(!cakeReady)return;L.carry='cake';L.cakeKind=CAKES.indexOf(cakeReady);carryM.cake.cake.material=M(cakeReady.c);cakeMesh.visible=false;cakeReady=null;if(waitT<0)waitT=Math.floor(Math.random()*3);toast('Bring den Kuchen zum Tisch mit dem roten Schild.')}
+function tableAct(i){
+ if(L.carry==='cake'&&waitT===i){L.carry=null;S.served++;const g=i===0?NPC.kowa2:i===1?NPC.miamama:NPC.jansen;say(g,pick(['Hmmm, köstlich! Danke, Lene!','Das sieht ja lecker aus!','Elsa ist eine Meisterbäckerin!']),3);if(L.cakeKind===waitWish){addMoney(4,'Trinkgeld – genau der Wunschkuchen!');say(g,'Mein Lieblingskuchen! Woher wusstest du das?',3)}else addMoney(2,'Trinkgeld');waitWish=Math.floor(Math.random()*CAKES.length);if(S.served===3)addStory('hotel');waitT=-1;waitCool=12;return}
+ if(i===1&&kidFollow){kidFollow=false;FOL=FOL.filter(f=>f.e!==NPC.mia);goHome(NPC.mia);say(NPC.miamama,'Danke, dass du auf Mia aufgepasst hast!',3);addMoney(4,'von Mias Mama');if(!S.kid){S.kid=true;addStory('gaeste')}return}
+ const N=id=>NPC[id].name;const lines=[[N('kowa'),'Die Insel ist wunderschön! Wir kommen bestimmt wieder.'],[N('kowa2'),'Weißt du, wo man hier Seehunde sehen kann? – Ah, in der Seehundstation! Danke!'],[N('miamama'),NPC.mia.name+' redet nur noch vom Strand und von Muscheln.'],[N('jansen'),'Früher war ich Kapitän. Ich kenne jeden Leuchtturm an der Nordsee!'],[N('jansen'),'Weißt du, warum die Möwen so laut sind? Die tratschen über die Touristen!']];
+ const pool=i===0?lines.slice(0,2):i===1?[lines[2]]:lines.slice(3);const [n,t]=pick(pool);dlg(n,t,[{t:'Schönen Urlaub!'}])}
+
+/* ---- Frieda ---- */
+function truckLeft(){return 5-S.boxes-(L.carry==='box'?1:0)}
+function takeBox(){L.carry='box';updBoxes();if(S.boxes===0)say(NPC.frieda,'Danke! Die kommt in mein Zimmer!',2.5)}
+function dropBox(){L.carry=null;S.boxes++;updBoxes();say(L,'Uff, schwer!',1.5);if(S.boxes<5)toast('Kiste '+S.boxes+' von 5 abgestellt.');else{placeFrieda();pushMsg('group','frieda','Alle Kisten sind drin! Jetzt muss ich nur noch einräumen …');dlg('Frieda','Alle fünf Kisten sind drin. Na ja … wenn ich hier schon wohnen MUSS, dann wenigstens mit gemütlichem Zimmer. Hilfst du mir? Bett, Regal und Schmucktisch.',[{t:'Los geht\'s!'}])}}
+function doEinrOld(id){S.einr.push(id);furnishFrieda(id);updBoxes();say(NPC.frieda,pick(['Perfekt!','Wie schön das aussieht!','Du bist die Beste!']),2.5);
+ if(S.einr.length>=3){S.moved=true;placeFrieda();addStory('umzug');setTimeout(()=>pushMsg('group','frieda','DANKE Mädels! Mein Zimmer ist perfekt!!'),1500);setTimeout(()=>pushMsg('group','amba','Wir kommen gleich mit Kuchen vorbei!'),4000);
+  dlg('Frieda','Juhu, mein Zimmer ist fertig! Danke, Lene. Ich bin so froh, dass ich jetzt hier auf der Insel wohne!',[{t:'Willkommen auf der Insel!'}])}}
+function updBoxes(){const tl=Math.max(0,truckLeft());truckBoxes.forEach((b,i)=>b.visible=!S.moved&&i<tl);const inRoom=S.moved?0:Math.max(0,S.boxes-S.einr.length*2);roomBoxes.forEach((b,i)=>b.visible=i<inRoom);carryM.box.visible=L.carry==='box'}
+function startWalkOld(){walkOn=true;walkD=0;walkTold=false;const add=(P,i)=>{if(FOL.find(f=>f.e===P))return;P.sit=false;FOL.push({e:P})};
+ FOL=FOL.filter(f=>f.e!==NPC.mia);[DOG,NPC.frieda,NPC.elsa,NPC.amba].forEach(add);if(kidFollow)FOL.push({e:NPC.mia});
+ const p=L.g.position;[NPC.elsa,NPC.amba].forEach((P,i)=>{P.g.position.set(p.x+(i?1:-1),0,p.z+1.2);collide(P.g.position,.3)});
+ pushMsg('group','amba','Elsa und ich kommen mit! Lieselotte, wir kommen!!');toast('Spaziergang gestartet! Lauf über die Insel.')}
+function endWalkOld(){walkOn=false;FOL=FOL.filter(f=>f.e===NPC.mia);[NPC.elsa,NPC.amba,NPC.frieda].forEach(goHome);DOG.g.position.set(DOG.home.x,0,DOG.home.z);
+ if(walkD>60&&!S.walked){S.walked=true;addStory('spaziergang');dlg('Frieda','Was für ein schöner Spaziergang! Lieselotte ist jetzt total müde und glücklich.')}else dlg('Frieda',walkD>60?'Danke fürs Mitgehen! Bis zum nächsten Mal!':'Schon vorbei? Lieselotte wollte noch weiter laufen!')}
+function jewelMenu(){if(S.shells<3)return dlg('Frieda','Ich brauche 3 Muscheln oder Strandglas. Du findest sie am Strand rund um die Insel. Du hast '+S.shells+'.');
+ const left=Object.keys(JW).filter(k=>!S.jewelry.includes(k));if(!left.length)return dlg('Frieda','Du hast schon alles, was ich machen kann! Du siehst toll aus.');
+ dlg('Frieda','Was soll ich dir machen?',left.map(k=>({t:JW[k].n,f:()=>{S.shells-=3;S.jewelry.push(k);applyOutfit();dlg('Frieda','Tadaaa! Deine '+JW[k].n+'. Steht dir super!')}})).concat([{t:'Doch nicht'}]))}
+
+/* ---- Eis, Bücher, Schule ---- */
+function buyIce(f){if(S.money<2)return dlg('Jonte','Oh, eine Kugel kostet 2 Euro. Frag doch Mama oder Papa nach Taschengeld!');addMoney(-2,'für Eis');iceT=45;iceScoop.material=M(f.c);iceM.visible=true;say(NPC.jonte,'Einmal '+f.n+'! Lass es dir schmecken!',3);if(kidFollow)say(NPC.mia,'Mmmh, ich will auch probieren!',3);if(!S.ice){S.ice=true;addStory('eis')}}
+function lesson(){lessonOn=true;const seats=window._seats;fade(()=>{const cls=[['lene',2],['elsa',4],['amba',0],['frieda',3]];cls.forEach(([id,si])=>{if(id==='frieda'&&!S.moved)return;const P=NPC[id];if(P===L||(id==='elsa'&&CUR==='lene'&&S.streit))return;P.g.position.set(seats[si].x,0,seats[si].z);P.g.rotation.y=PI;setSit(P,true,.46)});
+  if(sitting>=0)standUp();L.g.position.set(seats[5].x,0,seats[5].z);L.g.rotation.y=PI;setSit(L,true,.46);yaw=0;
+  const qs=[...QZ].sort(()=>Math.random()-.5).slice(0,3);let st=0;
+  const ask=i=>{if(i>=3)return endLesson(st);const [q,a]=qs[i];const opts=a.map((t,j)=>({t,j})).sort(()=>Math.random()-.5);
+   dlg('Frau Petersen – Frage '+(i+1)+' von 3',q,opts.map(o=>({t:o.t,f:()=>{if(o.j===0){st++;toast('Richtig!','#2fb37a')}else toast('Leider falsch. Richtig ist: '+a[0])
+    ;setTimeout(()=>ask(i+1),350)}})))};
+  setTimeout(()=>ask(0),300)})}
+function endLesson(st){S.lessons++;const z=S.lessons>=3&&!S.zeugnis;
+ dlg('Frau Petersen',(st===3?'Alles richtig – großartig, Lene!':st===2?'Sehr gut gemacht!':st===1?'Gut, das üben wir noch!':'Kopf hoch, nächstes Mal klappt es!')+'\nDu hast '+st+' von 3 Sternen.'+(z?'':'\n\nStunde '+Math.min(S.lessons,3)+' von 3 bis zum Zeugnis.'),[{t:z?'Und das Zeugnis?':'Schulschluss!',f:()=>{if(z){S.zeugnis=true;dlg('Frau Petersen','Hier ist dein Zeugnis, Lene:\nDeutsch 1 · Mathe 2 · Englisch 1 · Biologie 1 · Kunst 2\n\nDarauf kannst du stolz sein!',[{t:'Juhuu!',f:finishLesson}]);setTimeout(()=>{pushMsg('mama','mama','Lene!! Was für ein tolles Zeugnis! Hier sind 10 € für dich.');addMoney(10,'von Mama fürs Zeugnis')},3500);setTimeout(()=>{pushMsg('papa','papa','Mein kluger Strubbelkopf! Von mir gibt es auch 10 €.');addMoney(10,'von Papa fürs Zeugnis')},6500)}else finishLesson()}}])}
+function finishLesson(){fade(()=>{lessonOn=false;setSit(L,false);L.g.position.set(-26,0,-17.4);['lene','elsa','amba','frieda'].forEach(id=>{const P=NPC[id];if(P===L)return;setSit(P,false);if(FOL.find(f=>f.e===P))P.g.position.set(-26+Math.random()*2,0,-16.4);else goHome(P)})})}
+
+/* ---- Seehunde ---- */
+function startFeed(){feed={fed:[]};const N=NPC.nora;N.g.position.set(-46,0,47.7);N.g.rotation.y=PI;toast('Nimm Fische aus dem blauen Eimer am Seehundbecken.');say(N,'Komm mit zum Becken!',3)}
+function sealAct(i){const s=SEALS[i];s.j=1;sfx.seal();if(feed&&L.carry==='fish'&&!feed.fed.includes(i)){L.carry=null;feed.fed.push(i);say(s,'Öööööh!',2);if(feed.fed.length<3){say(NPC.nora,SEALN[i]+' ist satt! Noch '+(3-feed.fed.length)+'.',2.5)}else{feed=null;S.seals=true;addStory('seehunde');dlg('Nora','Klasse, alle drei sind satt! Du wärst eine super Tierpflegerin. Schreibst du darüber in der Inselzeitung?',[{t:'Na klar!'}]);setTimeout(()=>goHome(NPC.nora),6000)}}else say(s,pick(['Öööh!','*platsch*','Öh-öh!']),1.8)}
+function acceptCall(){$('call').hidden=true;callOn=false;callT=time+240;dlg('Nora (Telefon)','Hi Lene! Ich muss zur Seehundstation, die Heuler haben Hunger. Willst du mitkommen?',[{t:'Ja, ich komme!',f:()=>fade(()=>{if(sitting>=0)standUp();setSit(L,false);tp(-38.8,46.8,-PI*.75);startFeed()})},{t:'Heute nicht'}])}
+
+/* ---- Omi ---- */
+function omiSpot(){return OMIS[omiI]}
+function omiHide(change){const O=NPC.omi;if(change){let n;do n=Math.floor(Math.random()*OMIS.length);while(n===omiI);omiI=n}else omiI=Math.floor(Math.random()*OMIS.length);
+ const s=OMIS[omiI];omiFound=false;omiK=-1;O.hideLbl=true;if(s.k!=null){if(sitting===s.k){omiI=(omiI+1)%OMIS.length;return omiHide(false)}const [x,z]=KORB[s.k];O.g.position.set(x,0,z+.05);O.g.rotation.y=0;setSit(O,true,.52);omiK=s.k}else{setSit(O,false);O.g.position.set(s.x,0,s.z);O.g.rotation.y=Math.random()*6}}
+function omiTalk(){const O=NPC.omi;if(!omiFound){omiFound=true;O.hideLbl=false;S.omi++;addMoney(2,'von Omi Almi');if(S.omi===1)addStory('omi');
+  dlg('Omi Almi',pick(['Hach, gefunden! Weißt du, Kindchen: Eine Sonnenbrille passt zu allem.','Schon wieder entdeckt! Pink und Blau – das ist dieses Jahr der Hit.','Du bist schlau wie ein Seehund! Mein Tipp: Immer ein Hut, dann sitzt die Frisur.'])+(S.strub>.6?'\n\nUnd deine Haare, Schätzchen … nimm mal deine Bürste!':''),[{t:'Versteck dich nochmal!',f:()=>fade(()=>omiHide(true))},{t:'Tschüss, Omi!'}])}
+ else dlg('Omi Almi',pick(['Na, gefällt dir mein Hut? Ganz neu!','Mode kennt kein Alter, Kindchen!','Sag Amba, sie soll mir mal ein Kleid nähen!']),[{t:'Versteck dich nochmal!',f:()=>fade(()=>omiHide(true))},{t:'Tschüss!'}])}
+
+/* ---- Kid ---- */
+function startKid(){kidFollow=true;const M2=NPC.mia;setSit(M2,false);FOL.push({e:M2});say(NPC.miamama,'Pass gut auf, Lene!',3);say(M2,'Juhuu!',2)}
+
+/* ---- Zeitung ---- */
+function writeMenuOld(){if(!S.stories.length)return dlg('Lene','Ich habe gerade keine neue Story. Ich sollte über die Insel gehen und mit Leuten reden – Nora, Mats, Omi Almi, Frau Hansen …');
+ dlg('Lene – Redaktionsbus','Worüber schreibe ich?',S.stories.map(id=>({t:ST[id].n,f:()=>{toast('Tipp, tipp, tipp …');setTimeout(()=>{S.stories=S.stories.filter(x=>x!==id);S.articles.push(id);addMoney(3,'für deinen Artikel');
+  dlg('Inselzeitung','Dein Artikel ist erschienen:\n„'+ST[id].h+'“',[{t:'In der Zeitung lesen',f:()=>openPhone('zeitung')},{t:'Super!'}]);setTimeout(()=>pushMsg('group',pick(['amba','elsa','frieda']),pick(['Hab deinen Artikel gelesen – mega!','Unsere Reporterin! Ich bin so stolz!','Der Artikel ist sooo gut!'])),2500)},1400)}})).concat([{t:'Später'}]))}
+
+/* ---- Muscheln ---- */
+function pickShell(sh){sfx.pick();sh.on=false;sh.m.visible=false;sh.t=50;S.shells++;let msg=(sh.glassy?'Strandglas':'Muschel')+' gefunden! ('+S.shells+')';if(kidFollow){S.shells++;msg+=' – '+NPC.mia.name+' hat auch eine gefunden!';say(NPC.mia,'Guck mal, meine!',2)}toast(msg,'#ffb3c7')}
+
+/* ---- Gespräche ---- */
+function talkLabel(id){const P=NPC[id];if(id==='omi')return omiFound?'Mit Omi Almi reden':'Omi Almi gefunden!';if(id==='mia')return 'Mit '+P.name+' reden';if(['kowa','kowa2','miamama','jansen'].includes(id))return null;return 'Mit '+P.name+' reden'}
+function allowance(who){return()=>{if(Date.now()-S.allow<180000)return dlg(who==='mama'?'Mama':'Papa','Du hast doch gerade erst Taschengeld bekommen, Schatz!');S.allow=Date.now();addMoney(5,'Taschengeld');dlg(who==='mama'?'Mama':'Papa','Hier, 5 Euro. Gib nicht alles für Eis aus!')}}
+function talk(id){const P=NPC[id];face(P);P.talk=2.4;if(id==='mats')matsPause=6;(T[id]||(()=>dlg(P.name,'Moin Lene!')))()}
+const T={
+ elsa(){if(walkOn)return dlg('Elsa','Guck mal, wie Lieselotte mit dem Schwanz wedelt! So süß!');const o=[];
+  if(!bake&&!cakeReady)o.push({t:'Zusammen Kuchen backen',f:()=>dlg('Elsa','Welchen Kuchen backen wir?',CAKES.map(c=>({t:c.n,f:()=>startBake(c)})))});
+  if(cakeReady&&!L.carry)o.push({t:'Kuchen zum Servieren nehmen',f:takeCake});
+  o.push({t:'Was zeichnest du gerade?',f:()=>dlg('Elsa',pick(['Lieselotte mit Sonnenbrille! Schau mal im Redaktionsbus in mein Skizzenbuch.','Den Leuchtturm im Sonnenuntergang.','Ein Kleid für Amba. Sie will es nachnähen!']))});
+  o.push({t:'Tschüss'});dlg('Elsa',bake?'Der Kuchen ist im Ofen. Gleich fertig!':cakeReady?'Der Kuchen ist fertig! Bringst du ihn zu den Gästen?':'Hey Schwesterherz! Wollen wir backen? Die Gäste haben Hunger.',o)},
+ mama(){dlg('Mama','Hallo, mein Schatz! '+(S.strub>.6?'Oh, deine Haare sind aber zerstrubbelt!':'Du siehst toll aus heute!'),[{t:'Kann ich helfen?',f:()=>dlg('Mama',cakeReady||L.carry==='cake'?'Ja! Bring den Kuchen zu dem Tisch mit dem roten Schild.':'Geh zu Elsa in die Küche – sie backt. Du servierst dann den Gästen.')},{t:'Krieg ich Taschengeld?',f:allowance('mama')},{t:'Wo ist Omi Almi?',f:()=>dlg('Mama','Die versteckt sich bestimmt wieder! In ihrem Haus liegt immer ein Zettel mit einem Hinweis.')},{t:'Tschüss'}])},
+ papa(){dlg('Papa','Moin, Strubbelkopf! Na, was gibt\'s Neues für die Inselzeitung?',[{t:'Erzähl einen Witz!',f:()=>dlg('Papa',pick(['Was ist grün und klopft an die Tür? – Ein Klopfsalat!','Was liegt am Strand und spricht undeutlich? – Eine Nuschel!','Welcher Fisch kann nicht schwimmen? – Das Fischstäbchen!']))},{t:'Krieg ich Taschengeld?',f:allowance('papa')},{t:'Tschüss'}])},
+ frieda(){if(!S.moved){if(S.boxes<5)return dlg('Frieda','Lene! Da bist du ja! Hilfst du mir? Am Umzugswagen stehen 5 Kisten, die müssen in mein neues Zimmer.',[{t:'Klar, mach ich!',f:()=>toast('Nimm die Kisten hinten am Umzugswagen.')},{t:'Ist das Lieselotte?',f:()=>{say(DOG,'Wuff!',2);dlg('Frieda','Ja, das ist Lieselotte! Sie ist erst ein Jahr alt. Elsa und Amba sind schon total verliebt in sie.')}}]);
+   return dlg('Frieda','Alle Kisten sind drin! Jetzt noch einräumen: Bett, Regal und Schmucktisch. Hilfst du mir?',[{t:'Na klar!'}])}
+  dlg('Frieda',walkOn?'Na, wie ist der Spaziergang? Lieselotte sieht so glücklich aus!':'Hey Lene! Mein Zimmer ist so schön geworden. Danke nochmal!',[walkOn?{t:'Spaziergang beenden',f:endWalk}:{t:'Mit Lieselotte spazieren gehen',f:startWalk},{t:'Schmuck machen ('+S.shells+' Muscheln)',f:jewelMenu},{t:'Und … Mats?',f:()=>dlg('Frieda','Psssst! Nicht so laut! Er tanzt halt einfach so cool. Aber sag ihm bloß nichts!')},{t:'Tschüss'}])},
+ amba(){if(walkOn)return dlg('Amba','Lieselotte ist der süßeste Hund der Welt. Ich näh ihr ein Halstuch!');dlg('Amba','Hi Lene! '+(S.top.d?'Dein Outfit steht dir mega!':'Soll ich dir was Schönes nähen?'),[{t:'Näh mir was Neues!',f:sewMenu},{t:'Warum nennen dich alle Modekrabbe?',f:()=>dlg('Amba','Weil ich immer mit Stoff und Schere unterwegs bin – schnipp-schnapp wie eine Krabbe! Und weil ich jeden Tag ein neues Outfit trage.')},{t:'Was nähst du gerade?',f:()=>dlg('Amba',pick(['Ein Halstuch für Lieselotte!','Eine Tasche aus alten Segeln.','Ein Kleid nach Elsas Zeichnung.']))},{t:'Tschüss'}])},
+ mats(){dlg('Mats','Hey Lene! Na, schaust du zu?',[{t:'Zeig mir einen Move!',f:()=>{matsPause=0;matsT=3;say(NPC.mats,'Achtung – Kopfspin!',2.5)}},{t:'Interview für die Inselzeitung',f:()=>dlg('Mats','Ein Interview? Cool! Frag los.',[{t:'Seit wann tanzt du?',f:()=>dlg('Mats','Seit ich acht bin. Mein Cousin hat es mir gezeigt.',[{t:'Was ist dein Lieblingsmove?',f:()=>{dlg('Mats','Der Kopfspin! Da drehst du dich auf dem Kopf. Mein Tipp: Nicht aufgeben, auch wenn man mal auf dem Po landet.');if(!S.mats){S.mats=true;addStory('mats')}}}])}])},{t:'Frieda lässt grüßen',f:()=>{dlg('Mats','Echt? … Äh, grüß sie zurück! Sie kann gern mal zuschauen kommen.');setTimeout(()=>pushMsg('group','frieda','LENE!!! Was hast du Mats erzählt?! Er hat mir gerade zugewunken!!'),4000)}},{t:'Tschüss'}])},
+ nora(){if(feed)return dlg('Nora',feed.fed.length?'Super, weiter so! Noch '+(3-feed.fed.length)+' Seehunde haben Hunger.':'Nimm Fische aus dem blauen Eimer am Becken und füttere Kuddel, Smilla und Hein.');
+  dlg('Nora','Moin Lene! Die Heuler hier sind junge Seehunde, die ihre Mama verloren haben. Wir päppeln sie auf.',[{t:'Darf ich beim Füttern helfen?',f:startFeed},{t:'Was macht eine Tierpflegerin?',f:()=>dlg('Nora','Füttern, wiegen, Becken putzen – und aufpassen, dass alle gesund bleiben. Wenn sie groß genug sind, dürfen sie zurück ins Meer.')},{t:'Tschüss'}])},
+ hansen(){dlg('Frau Hansen','Willkommen im Bücherschmöker, Lene! Suchst du etwas zum Lesen?',[{t:'Buch kaufen',f:()=>dlg('Frau Hansen','Welches Buch möchtest du? Du hast '+S.money+' €.',BOOKS.filter(b=>!S.books.includes(b.n)).map(b=>({t:b.n+' ('+b.p+' €)',f:()=>{if(S.money<b.p)return dlg('Frau Hansen','Da fehlt dir leider noch etwas Geld. Vielleicht beim nächsten Mal!');addMoney(-b.p,'für ein Buch');S.books.push(b.n);dlg('Frau Hansen','Eine tolle Wahl! Viel Spaß mit „'+b.n+'“.')}})).concat([{t:'Doch nicht'}]))},{t:'Interview: Ihr Buchtipp?',f:()=>{dlg('Frau Hansen','Mein Tipp: „Das Geheimnis der Leuchtturminsel“. Perfekt für den Strandkorb!');addStory('buch')}},{t:'Tschüss'}])},
+ petersen(){dlg('Frau Petersen','Hallo Lene! Bereit für den Unterricht? '+(S.zeugnis?'Dein Zeugnis war super!':'Nach 3 Stunden gibt es Zeugnisse – du hast '+S.lessons+' von 3.'),[{t:'Unterricht starten',f:lesson},{t:'Später'}])},
+ jonte(){dlg('Jonte','Moin! Willkommen in der Eisperle. Eine Kugel kostet 2 Euro. Welche Sorte?',FLAV.map(f=>({t:f.n,f:()=>buyIce(f)})).concat([{t:'Nichts, danke'}]))},
+ omi:omiTalk,
+ mia(){if(kidFollow)return dlg(NPC.mia.name,pick(['Können wir Muscheln suchen?','Ich will in einen Strandkorb!','Malen wir was im Redaktionsbus?','Ich hab Lust auf Eis!','Wo ist der kleine Hund?']));dlg(NPC.mia.name,'Hallo! Ich bin '+NPC.mia.name+', ich bin '+KIDAGE()+'. Darf ich mit dir spielen?',[{t:'Klar, komm mit!',f:startKid},{t:'Später vielleicht'}])}};
+function sewMenu(){dlg('Amba','Was soll ich dir nähen?',Object.keys(DES).map(d=>({t:DES[d].n+(S.designs.includes(d)?' (anziehen)':''),f:()=>{const done=()=>{S.top={c:'#ffffff',d};if(DES[d].dress)S.bot={t:'rock',c:'#ffffff',d};else if(S.bot.d)S.bot.d=null;applyOutfit()};if(S.designs.includes(d))return done();say(NPC.amba,'Ratter, ratter, ratter …',2);setTimeout(()=>{S.designs.push(d);done();dlg('Amba','Fertig! Dein '+DES[d].n+'. Es steht dir perfekt! Du findest es jetzt auch im Kleiderschrank.')},2000)}})).concat([{t:'Doch nicht'}]))}
+
+/* ---- Zeichnungen ---- */
+function drawSketch(g,w,h,k){g.fillStyle='#fdf8ee';g.fillRect(0,0,w,h);g.strokeStyle='rgba(120,150,180,.18)';g.lineWidth=1;for(let y=20;y<h;y+=20){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}
+ const ln=(pts,c,lw)=>{g.strokeStyle=c;g.lineWidth=lw||3;g.lineCap='round';for(let r=0;r<2;r++){g.beginPath();pts.forEach(([x,y],i)=>{const jx=x+(Math.random()-.5)*2,jy=y+(Math.random()-.5)*2;i?g.lineTo(jx,jy):g.moveTo(jx,jy)});g.stroke()}};
+ const ci=(x,y,r,c,f)=>{const p=[];for(let a=0;a<=6.4;a+=.3)p.push([x+Math.cos(a)*r,y+Math.sin(a)*r]);if(f){g.fillStyle=f;g.beginPath();p.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.fill()}ln(p,c)};
+ const s=w/300;g.save();g.scale(s,s);
+ if(k==='lene'){ci(150,95,45,'#333','#f6d3b5');for(let i=0;i<16;i++){const a=-PI+i*PI/15;ln([[150+Math.cos(a)*40,95+Math.sin(a)*40],[150+Math.cos(a)*(62+Math.random()*12),92+Math.sin(a)*(60+Math.random()*10)]],'#e0b84a',5)}ci(134,92,5,'#333','#4f86c6');ci(166,92,5,'#333','#4f86c6');ln([[135,115],[150,122],[165,115]],'#c0504d');ln([[120,140],[110,210]],'#333');ln([[180,140],[190,210]],'#333');ln([[120,140],[180,140],[190,210],[110,210]],'#ff7a8a',4);g.fillStyle='#14303d';g.font='18px Fredoka, sans-serif';g.fillText('Lene, die Reporterin',80,30)}
+ else if(k==='lieselotte'){ci(140,140,50,'#333','#f4ebdd');ci(205,105,32,'#333','#f4ebdd');ln([[185,85],[178,118]],'#9a6a42',8);ln([[225,85],[232,118]],'#9a6a42',8);ci(196,102,4,'#222','#222');ci(216,102,4,'#222','#222');ci(208,118,6,'#222','#222');[100,125,160,180].forEach(x=>ln([[x,180],[x,205]],'#333',4));ln([[90,130],[60,100]],'#9a6a42',5);g.fillStyle='#14303d';g.font='18px Fredoka, sans-serif';g.fillText('Lieselotte <3',20,30)}
+ else if(k==='leuchtturm'){g.fillStyle='#bfe3f2';g.fillRect(0,150,300,70);for(let i=0;i<5;i++){g.fillStyle=i%2?'#fff':'#e05a4f';g.beginPath();g.moveTo(130-i*2,150-i*24);g.lineTo(170+i*2,150-i*24);g.lineTo(168+i*2+2,126-i*24);g.lineTo(132-i*2-2,126-i*24);g.fill()}ln([[128,150],[140,30],[160,30],[172,150]],'#333');ci(150,25,10,'#333','#ffe066');ln([[0,170],[40,160],[80,172],[120,160],[160,172],[200,160],[240,172],[300,162]],'#2c8fb3',4);ln([[220,60],[232,52],[244,60]],'#333');ln([[250,80],[260,73],[270,80]],'#333')}
+ else{g.fillStyle='#ffe066';g.beginPath();g.arc(250,45,28,0,7);g.fill();for(let i=0;i<8;i++){const a=i*PI/4;ln([[250+Math.cos(a)*34,45+Math.sin(a)*34],[250+Math.cos(a)*48,45+Math.sin(a)*48]],'#f4b400',4)}ln([[60,190],[60,120],[110,80],[160,120],[160,190],[60,190]],'#e74c3c',5);ln([[95,190],[95,150],[125,150],[125,190]],'#8e44ad',4);[[200,'#ff7aa8'],[240,'#f1c40f']].forEach(([x,c])=>{ci(x,120,14,c);ln([[x,134],[x,170],[x-12,195]],c,4);ln([[x,170],[x+12,195]],c,4);ln([[x-18,148],[x+18,148]],c,4)});g.fillStyle='#14303d';g.font='18px Fredoka, sans-serif';g.fillText('Für Lene!',20,30)}
+ g.restore()}
+function sketchModal(k){modalOpen=true;const m=$('mBox');m.innerHTML='<h3>'+(k==='mia'?NPC.mia.name+' malt mit dir':'Elsas Skizzenbuch')+'</h3><canvas width="600" height="440"></canvas><button class="close">Schließen</button>';drawSketch(m.querySelector('canvas').getContext('2d'),600,440,k);$('modal').hidden=false;m.onclick=e=>{if(e.target.closest('.close'))closeModal()};if(k==='mia')say(NPC.mia,'Das ist für dich, Lene!',3)}
+
+/* ================= Handy ================= */
+const WHO={amba:'Amba',frieda:'Frieda',elsa:'Elsa',mama:'Mama',papa:'Papa',mats:'Mats',nora:'Nora',me:'Lene'};
+const CON=[{id:'group',n:'Seaside Sisters',c:'#ff5f57',a:'SS'},{id:'mama',n:'Mama',c:'#e0679a',a:'M'},{id:'papa',n:'Papa',c:'#3b7dd8',a:'P'},{id:'mats',n:'Mats',c:'#e04848',a:'Ma'},{id:'nora',n:'Nora',c:'#2f7a52',a:'N'}];
+const APPS=[['chats','Chats','#2fb37a','C'],['zeitung','Zeitung','#14303d','Z'],['fotos','Fotos','#ffb400','F'],['karte','Karte','#2c8fb3','K'],['tasche','Tasche','#ff9f43','T'],['aufgaben','Aufgaben','#8e7cc3','A'],['deko','Deko-Shop','#ff7aa8','D'],['figur','Figur','#5a6b4a','Fi'],['kamera','Spiegel','#ff5f57','S']];
+let view='home',curChat=null,typing=null;
+function unreadTotal(){return Object.values(S.unread).reduce((a,b)=>a+b,0)}
+function pushMsg(cid,f,t){S.chats[cid].push({f,t});if(!(phoneOpen&&view==='chat'&&curChat===cid)){S.unread[cid]=(S.unread[cid]||0)+1;if(started)toast((cid==='group'?'Seaside Sisters · ':'')+WHO[f]+': '+t,(CON.find(c=>c.id===cid)||{}).c)}else renderPhone();updHUD()}
+function openPhone(v){if(dlgOpen)closeDlg();phoneOpen=true;$('phone').hidden=false;view=v||'home';renderPhone()}
+function closePhone(){phoneOpen=false;$('phone').hidden=true}
+function where(id){return{elsa:'Im Hotel Silbermöwe in der Küche!',amba:'In meinem Nähzimmer.',frieda:S.moved?'In meinem neuen Zimmer!':'Beim Umzugswagen neben meinem Haus!',mama:'An der Rezeption im Hotel.',papa:'Im Hotel, Schatz.',mats:'An der Bühne an der Promenade.',nora:'In der Seehundstation.'}[id]}
+const RE=[[/geld|taschengeld/i,null],[/eis/i,{amba:'Eis?! Ich nehm Sanddorn!',frieda:'Erdbeere für mich bitte!',elsa:'Schoko! Immer Schoko.',mama:'Aber nicht mehr als zwei Kugeln, Schatz!',papa:'Bringst du mir Vanille mit?',mats:'Eisperle? Bin gleich da!',nora:'Hab grad Fischhände, sorry!'}],
+ [/lieselotte|hund|süß/i,{amba:'Lieselotte ist sooo süß!!',elsa:'Ich will sie knuddeln!',frieda:'Lieselotte sagt: Wuff!',mats:'Friedas kleiner Hund? Voll niedlich.',mama:'Ein Hund? Wir haben ein Hotel, Lene …',papa:'Lieselotte ist der Star der Insel!',nora:'Hunde bitte nicht zu nah an die Seehunde!'}],
+ [/mats/i,{frieda:'WARUM schreibst du seinen Namen?!',amba:'Frieda wird schon wieder rot, hihi',elsa:'Mats tanzt an der Promenade.',mama:'Der Junge mit dem Breakdance?',papa:'Ist das der Tänzer?',nora:'Mein kleiner Bruder übt schon wieder Breakdance.',mats:'Ja? Das bin ich!'}],
+ [/kuchen|back/i,{elsa:'Ich backe im Hotel! Komm in die Küche.',amba:'Elsas Kuchen ist der beste!',frieda:'Ich will ein Stück!',mama:'Die Gäste lieben Elsas Kuchen.',papa:'Hebt mir ein Stück auf!',mats:'Kuchen? Im Hotel? Ich komm!',nora:'Kuchen klingt gut nach der Arbeit!'}],
+ [/wo seid|wo bist/i,'where'],
+ [/seehund|heuler|robbe|mitkommen|darf ich mit/i,{nora:'Klar! Ich ruf dich gleich an.',amba:'Nimm mich auch mal mit!',elsa:'Ich will einen Seehund zeichnen!',frieda:'Seehunde sind meine Lieblingstiere!',mama:'Nora passt gut auf dich auf.',papa:'Mach schöne Fotos!',mats:'Meine Schwester redet NUR über Seehunde.'}],
+ [/schule|zeugnis|hausaufgabe/i,{amba:'Hast du Mathe schon gemacht?',frieda:'Ich freu mich auf die Inselschule!',elsa:'Frau Petersen ist echt nett.',mama:'Für ein gutes Zeugnis gibt es eine Belohnung!',papa:'Streng dich an, Strubbelkopf!',mats:'Bah, Schule.',nora:'Ich hatte damals auch Frau Petersen!'}],
+ [/tanz|break|move/i,{mats:'Komm zur Bühne an der Promenade, ich zeig dir meinen Kopfspin!',frieda:'Mats tanzt soooo gut … äh, ich meine, ganz okay.',amba:'Ich näh Mats ein Tanz-Outfit!',elsa:'Ich zeichne Mats beim Tanzen.',mama:'Tanzen ist toll!',papa:'Ich kann auch tanzen. Den Papa-Tanz!',nora:'Mats übt jeden Tag.'}],
+ [/hallo|hi\b|hey|moin/i,{amba:'Moin Lene!',frieda:'Heyyy!',elsa:'Hi Schwesterherz!',mama:'Hallo mein Schatz!',papa:'Moin moin!',mats:'Yo Lene!',nora:'Moin! Alles gut?'}]];
+const DEFR={amba:['Hahaha','Klingt super!','Ich bin gerade am Nähen, schreib dir gleich!','Modekrabbe hat gesprochen: JA!'],frieda:['Hihi, ja!','Echt jetzt?','Lieselotte sagt Hallo!','Ich hab heute eine tolle Muschel gefunden!'],elsa:['Hahaha','Schwesterherz <3','Ich muss gleich den Kuchen aus dem Ofen holen!','Ich zeichne gerade.'],mama:['Hab dich lieb!','Pass auf dich auf, Schatz.','Bist du rechtzeitig zum Abendessen da?'],papa:['Daumen hoch!','Alles klar, Strubbelkopf.','Hast du heute schon deine Haare gebürstet?'],mats:['Cool!','Haha, nice.','Muss weiter üben!'],nora:['Moin!','Die Heuler sind heute so verspielt.','Gerade viel zu tun, melde mich!']};
+function replyTo(cid,txt){const mem=cid==='group'?['amba','frieda','elsa']:[cid];let out=[];
+ if(/geld|taschengeld/i.test(txt)&&(cid==='mama'||cid==='papa')){if(Date.now()-S.allow>180000){S.allow=Date.now();out.push([cid,'Na gut, 5 € Taschengeld für dich!',()=>addMoney(5,'Taschengeld')])}else out.push([cid,'Du hast doch gerade erst was bekommen!'])}
+ else{for(const [re,m] of RE){if(!m||!re.test(txt))continue;const who=cid==='group'?[...mem].sort(()=>Math.random()-.5).slice(0,2):mem;who.forEach(w=>out.push([w,m==='where'?where(w):m[w]]));if(cid==='nora'&&re.source.includes('seehund')&&!feed)out.push(['nora',null,()=>{callT=time+5}]);break}
+  if(!out.length){const w=cid==='group'?pick(mem):cid;out.push([w,pick(DEFR[w])])}}
+ let d=1100;out.forEach(([w,t,fn])=>{if(!t){fn&&fn();return}setTimeout(()=>{typing={cid,w};if(phoneOpen&&view==='chat'&&curChat===cid)renderPhone()},d-800);setTimeout(()=>{typing=null;pushMsg(cid,w,t);fn&&fn()},d+600);d+=1700})}
+function sendMsg(t){t=t.trim();if(!t||!curChat)return;S.chats[curChat].push({f:'me',t});renderPhone();replyTo(curChat,t)}
+function renderPhone(){const c=$('pc');let title='Lenes Handy',h='';$('pback').hidden=view==='home';$('pin').hidden=view!=='chat';
+ if(view==='home'){const u=unreadTotal();h='<div class="card" style="text-align:center"><b style="font-size:30px">'+clockStr()+'</b><p>Tag '+S.day+' · '+S.money+' € · '+wxName()+' · '+tideName()+'</p><div class="tg" style="justify-content:center;margin:8px 0 0"><button data-t="clique" class="'+(S.clique?'on':'')+'">Sisters zusammen: '+(S.clique?'an':'aus')+'</button><button data-t="snd" class="'+(S.snd!==false?'on':'')+'">Ton: '+(S.snd!==false?'an':'aus')+'</button></div></div><div class="apps">'+APPS.map(([k,n,col,a])=>`<button class="app" data-v="${k}"><i style="background:${col}">${a}</i>${n}${k==='chats'&&u?'<em>'+u+'</em>':''}${k==='zeitung'&&S.stories.length?'<em>'+S.stories.length+'</em>':''}</button>`).join('')+'</div>'}
+ else if(view==='chats'){title='Chats';h=CON.map(k=>{const ms=S.chats[k.id],l=ms[ms.length-1];const u=S.unread[k.id]||0;return `<button class="ci" data-c="${k.id}"><div class="av" style="background:${k.c}">${k.a}</div><span>${esc(k.n)}<small>${l?esc((l.f==='me'?'Du: ':(k.id==='group'?WHO[l.f]+': ':''))+l.t):''}</small></span>${u?'<em>'+u+'</em>':''}</button>`}).join('')}
+ else if(view==='chat'){const k=CON.find(x=>x.id===curChat);title=k.n;S.unread[curChat]=0;h='<div class="msgs">'+S.chats[curChat].map(m=>`<div class="m ${m.f==='me'?'me':''}">${curChat==='group'&&m.f!=='me'?'<b>'+WHO[m.f]+'</b>':''}${esc(m.t)}</div>`).join('')+(typing&&typing.cid===curChat?'<div class="typing">'+WHO[typing.w]+' schreibt …</div>':'')+'</div>';
+  const q=['Hallo!','Wo seid ihr?','Lust auf Eis?','Lieselotte ist so süß!'];if(curChat==='mama'||curChat==='papa')q.unshift('Krieg ich Taschengeld?');if(curChat==='nora')q.unshift('Darf ich mit zu den Seehunden?');if(curChat==='mats')q.unshift('Zeig mir einen Move!');
+  $('qr').innerHTML=q.map(t=>`<button type="button" data-q="${esc(t)}">${esc(t)}</button>`).join('');updHUD()}
+ else if(view==='zeitung'){title='Inselzeitung';h='<div class="card paper"><h4>Die Inselzeitung</h4><p>Reporterin: Lene · '+S.articles.length+' Artikel</p></div>'+(S.stories.length?'<div class="card"><h4>Offene Storys</h4><p>'+S.stories.map(s=>esc(ST[s].n)).join(' · ')+'</p><p style="margin-top:4px">Schreib sie im Redaktionsbus an Lenes Schreibtisch.</p></div>':'')+(S.articles.length?S.articles.slice().reverse().map(a=>`<div class="card paper">${S.artPh&&S.artPh[a]?'<img src="'+esc(S.artPh[a])+'" alt="" style="width:100%;border-radius:10px;margin-bottom:6px;display:block">':''}<h4>${esc(ST[a].h)}</h4><p>${esc(ST[a].x)}</p></div>`).join(''):'<div class="card"><p>Noch keine Artikel. Sammle Storys auf der Insel und schreib sie im Redaktionsbus!</p></div>')}
+ else if(view==='karte'){title='Karte';h='<p style="margin:0 0 8px;color:#5d7380;font-size:14px">Tippe auf einen Ort, um direkt hinzugehen.</p>'+'<button class="place" data-p="dock">Fähranleger (Fähre zur Möweninsel)</button>'+BD.filter(b=>!b.far).map(b=>`<button class="place" data-p="${b.id}">${esc(b.name)}</button>`).join('')+'<button class="place" data-p="stage">Promenade & Bühne</button><button class="place" data-p="korb">Strandkörbe</button><button class="place" data-p="pool">Seehundbecken</button><button class="place" data-p="tower">Leuchtturm</button>'}
+ else if(view==='tasche'){title='Tasche';h=`<div class="card"><h4>Geld: ${S.money} €</h4><p>Taschengeld gibt es bei Mama und Papa, Trinkgeld im Hotel, Geld für Artikel und fürs Zeugnis.</p></div><div class="card"><h4>Haarbürste</h4><p>Haare: ${S.strub>.6?'zerstrubbelt!':S.strub>.3?'ein bisschen strubbelig':'schön glatt'}</p><button class="pbtn" data-b="1">Haare bürsten</button></div><div class="card"><h4>Muscheln & Strandglas: ${S.shells}</h4><p>Schmuck: ${S.jewelry.map(j=>JW[j].n).join(', ')||'noch keiner'}</p></div><div class="card"><h4>Geschenke & Fundstücke</h4><p>${(S.items||[]).map(i=>ITEMN[i]).join(', ')||'nichts'}</p></div><div class="card"><h4>Bücher</h4><p>${S.books.map(esc).join(', ')||'noch keine'}</p></div><div class="card"><h4>Kleidung von Amba</h4><p>${S.designs.map(d=>DES[d].n).join(', ')||'noch nichts'}</p></div>`}
+ else if(view==='aufgaben'){title='Aufgaben';const dn=GOALS.filter(g=>g[1]()).length;h='<div class="card"><h4>'+dn+' von '+GOALS.length+' geschafft</h4></div>'+GOALS.map(g=>`<div class="li ${g[1]()?'ok':''}"><i></i><span>${g[0]}</span></div>`).join('')}
+ else if(view==='kamera'){title='Spiegel';h='<div class="card"><h4>So siehst du gerade aus</h4><p>Haare: '+(S.strub>.6?'total zerstrubbelt – Zeit für die Bürste!':S.strub>.3?'ein bisschen strubbelig':'perfekt gebürstet')+'</p><p>Outfit: '+(S.top.d?DES[S.top.d].n:'eigenes Oberteil')+' · '+({jeans:'lange Hose',rock:'Rock',shorts:'Shorts'})[S.bot.t]+'</p><p>Schmuck: '+(S.jewelry.map(j=>JW[j].n).join(', ')||'keiner')+'</p><button class="pbtn" data-b="1">Haare bürsten</button> <button class="pbtn" data-w="1">Outfit ändern</button></div>'} else if(EXV[view]){const r=EXV[view]();title=r[0];h=r[1]}
+ $('ptitle').textContent=title;c.innerHTML=h;if(view==='chat')c.scrollTop=c.scrollHeight}
+$('pc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.v){view=d.v;renderPhone()}else if(d.c){curChat=d.c;view='chat';renderPhone()}
+ else if(d.p){closePhone();const t={dock:[-72,0,-PI/2],stage:[0,52.5,0],korb:[-17,64.5,0],pool:[-38.5,46.8,-PI*.75],tower:[45,-34.5,PI*.8]}[d.p];fade(()=>{if(sitting>=0)standUp();if(t)tp(t[0],t[1],t[2]);else{const o=B[d.p].doorOut;tp(o.x,o.z,o.ry)}})}
+ else if(d.b){closePhone();brush()}else if(d.w){closePhone();wardrobe()}else phoneExtra(d)});
+$('qr').addEventListener('click',e=>{const b=e.target.closest('button');if(b)sendMsg(b.dataset.q)});
+$('pform').addEventListener('submit',e=>{e.preventDefault();const i=$('pinput');sendMsg(i.value);i.value=''});
+$('pback').onclick=()=>{view=view==='chat'?'chats':'home';renderPhone()};$('pclose').onclick=closePhone;
+$('callYes').onclick=acceptCall;$('callNo').onclick=()=>{$('call').hidden=true;callOn=false;callT=time+200;pushMsg('nora','nora','Schade! Vielleicht nächstes Mal.')};
+
+const GOALS=[
+ ['Muntere Frieda auf, damit sie bleiben will',()=>S.moved,''],
+ ['Serviere 3 Gästen im Hotel Kuchen',()=>S.served>=3,'Geh mit Elsa ins Hotel Silbermöwe: Sie backt, du servierst.'],
+ ['Hilf Nora bei den Seehunden',()=>S.seals,'Besuch Nora in der Seehundstation – oder warte auf ihren Anruf.'],
+ ['Mach bei Ebbe eine Wattwanderung mit Nora',()=>S.watt,'Wenn oben „Ebbe“ steht: Frag Nora nach einer Wattwanderung.'],
+ ['Interviewe Mats',()=>S.mats,'Mats tanzt auf der Bühne an der Promenade. Mach ein Interview!'],
+ ['Geh mit Lieselotte spazieren',()=>S.walked,'Sprich mit Frieda und geh mit Lieselotte spazieren.'],
+ ['Finde Omi Almi',()=>S.omi>0,'Omi Almi hat sich versteckt. In ihrem Haus liegt ein Zettel mit Hinweis.'],
+ ['Fahr mit der Fähre zur Möweninsel',()=>S.ferry,'Der Fähranleger ist im Westen der Insel.'],
+ ['Erlebe ein Abenteuer',()=>S.advDone.length>0,'Abenteuer passieren von selbst – halte Augen und Ohren offen!'],
+ ['Bau ein Foto in einen Artikel ein',()=>Object.keys(S.artPh).length>0,'Mach mit dem Foto-Knopf ein Foto und bau es im Redaktionsbus in einen Artikel ein.'],
+ ['Richte euer Zimmer ein (3 Sachen)',()=>S.deko.length>=3,'Im Handy gibt es einen Deko-Shop für euer Zimmer.'],
+ ['Iss mit deiner Familie zu Abend',()=>S.dinnerDay>0,'Ab 18:30 Uhr gibt es im Hotel Abendessen mit der Familie.'],
+ ['Versöhn dich nach einem Streit mit Elsa',()=>S.vers>0,'Zwillinge streiten sich manchmal. Ein Geschenk hilft beim Versöhnen!'],
+ ['Spiel einmal als Elsa, Amba oder Frieda',()=>S.played,'Im Handy unter „Figur“ kannst du die Spielfigur wechseln.'],
+ ['Hol dir ein Eis in der Eisperle',()=>S.ice,'Hol dir ein Eis in der Eisperle.'],
+ ['Spiel mit einem Gästekind',()=>S.kid,'Im Hotel sitzt ein Gästekind. Vielleicht darf es mitspielen?'],
+ ['Lass Frieda Schmuck aus 3 Muscheln machen',()=>S.jewelry.length>0,'Sammle 3 Muscheln am Strand und bring sie Frieda.'],
+ ['Lass dir von Amba etwas nähen',()=>S.designs.length>0,'Besuch Amba, die Modekrabbe – sie näht dir etwas.'],
+ ['Kauf ein Buch im Bücherschmöker',()=>S.books.length>0,'Frau Hansen im Bücherschmöker hat tolle Bücher.'],
+ ['Geh 3-mal zum Unterricht (Zeugnis!)',()=>S.zeugnis,'Geh in die Inselschule zu Frau Petersen. Nach 3 Stunden gibt es Zeugnisse!'],
+ ['Schreib 3 Artikel für die Inselzeitung',()=>S.articles.length>=3,'Schreib im Redaktionsbus Artikel über deine Storys.']];
+function hintText(){if(ride)return 'Leinen los! Die Fähre fährt …';if(dinnerOn)return 'Abendessen mit der Familie.';
+ if(L.carry==='box')return 'Bring die Kiste in Friedas Haus.';if(L.carry==='cake')return 'Bring den Kuchen zum Tisch mit dem roten Schild.';if(feed)return L.carry==='fish'?'Füttere einen Seehund im Becken.':'Nimm Fische aus dem blauen Eimer am Becken.';
+ if(wattQ)return 'Wattwanderung: Finde 5 Krebse im Watt ('+wattQ.n+'/5). Achte auf die Flut!';
+ if(ADV)return advHint();
+ if(S.wx==='sturm'&&S.korbSec.length<4)return 'Sturm! Sichere die Strandkörbe am Südstrand ('+S.korbSec.length+'/4).';
+ if(S.streit&&CUR==='lene')return 'Elsa ist sauer. Vielleicht hilft ein Geschenk – zum Beispiel ein Eis?';
+ if(S.boxes<5)return 'Frieda will nicht neben dem Fischstand wohnen. Hilf ihr trotzdem mit den Umzugskisten am Umzugswagen.';
+ if(S.einr.length<3)return 'Richte Friedas Zimmer ein: Bett, Regal, Schmucktisch.';
+ if(!S.moved)return 'Muntere Frieda auf: '+cheerShort();
+ if(walkOn)return walkD>60?'Lieselotte ist müde – sprich mit Frieda, um den Spaziergang zu beenden.':'Spaziergang mit Lieselotte – lauf über die Insel!';
+ if(S.hour>=22||S.hour<5)return 'Es ist spät! Geh nach Hause ins Bett.';
+ if(dinnerAvail())return 'Abendessen! Geh ins Hotel Silbermöwe an den Familientisch.';
+ if(CUR==='lene'&&S.strub>.8)return 'Deine Haare sind total zerstrubbelt – nimm deine Bürste!';
+ if(S.stories.length>=2)return 'Du hast '+S.stories.length+' Storys – schreib sie im Redaktionsbus!';
+ const g=GOALS.find(g=>!g[1]());return g?g[2]:'Alles geschafft! Genieß das Inselleben.'}
+let lastHint='',lastMoney=-1;
+function updHUD(){if(!L)return;const mtx=S.money+' € · '+SNAME[CUR];if(mtx!==lastMoney){$('money').textContent=mtx;lastMoney=mtx}$('hairBar').firstChild.style.width=Math.round(S.strub*100)+'%';$('hairBar').firstChild.style.background=S.strub>.6?'#e74c3c':'#f0b429';const h=hintText();if(h!==lastHint){$('hint').textContent=h;lastHint=h}const u=unreadTotal();$('badge').hidden=!u;$('badge').textContent=u}
+
+/* ================= Steuerung ================= */
+const K={};const J={x:0,y:0,id:null};
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;K[e.code]=true;if(!started)return;
+ if(e.code==='KeyE'||e.code==='Space'||e.code==='Enter'){e.preventDefault();if(dlgOpen){const b=$('dOpts').firstChild;b&&b.click()}else if(!phoneOpen&&!modalOpen)doAct()}
+ if(e.code==='KeyH'){phoneOpen?closePhone():openPhone()}if(e.code==='KeyB'&&!dlgOpen)brush();if(e.code==='Escape'){if(phoneOpen)closePhone();if(modalOpen)closeModal()}});
+addEventListener('keyup',e=>{K[e.code]=false});
+const jb=$('joy'),jk=$('knob');
+function jmove(e){const r=jb.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/(r.width/2),y=(e.clientY-r.top-r.height/2)/(r.height/2);const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}J.x=x;J.y=y;jk.style.transform=`translate(${x*40}px,${y*40}px)`}
+jb.addEventListener('pointerdown',e=>{J.id=e.pointerId;try{jb.setPointerCapture(e.pointerId)}catch(_){}jmove(e)});
+jb.addEventListener('pointermove',e=>{if(e.pointerId===J.id)jmove(e)});
+const jend=e=>{if(e.pointerId===J.id){J.id=null;J.x=J.y=0;jk.style.transform=''}};jb.addEventListener('pointerup',jend);jb.addEventListener('pointercancel',jend);
+const cv=$('c');let drag=null;
+cv.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;yaw-=(e.clientX-drag.x)*.007;pitchAdj=Math.max(-.25,Math.min(.6,pitchAdj+(e.clientY-drag.y)*.004));drag.x=e.clientX;drag.y=e.clientY});
+const dend=e=>{if(drag&&drag.id===e.pointerId)drag=null};cv.addEventListener('pointerup',dend);cv.addEventListener('pointercancel',dend);
+let best=null;
+function doAct(){if(best)best.a.f()}
+$('act').onclick=()=>doAct();$('phoneBtn').onclick=()=>phoneOpen?closePhone():openPhone();$('brushBtn').onclick=brush;
+
+/* ================= Erweiterungen: Tag/Nacht, Wetter, Gezeiten, Fähre, Abenteuer, Streit, Clique, Figuren, Fotos, Deko, Töne ================= */
+const SIS=['lene','elsa','amba','frieda'],SNAME={lene:'Lene',elsa:'Elsa',amba:'Amba',frieda:'Frieda'};
+let CUR='lene',waterM,wattM,beam,stars,rain,ride=null,dinnerOn=false,photoReq=false,ADV=null,advNext=110,streitNext=260,wattQ=null,wattWarn=false,rescuing=false,lastWattOpen=false,cliqueT=0,clockT=0,gullT=4,beatT=0,beatN=0,stinkTold=false,waitWish=0,banterT=40,sleeping=false,NF=0,lastAdv='';
+let hutM,hatOn,bottleM,pupM,chestM,xM,ferryM;
+const TL=[],KORBG=[],CRABS=[],STINK=[],MGULLS=[];
+const WATT_A=.6,ISL=[{x:0,z:0,r:77},{x:-175,z:-30,r:25}];
+const PIERS=[{x1:-94.5,x2:-75,z1:-1.4,z2:1.4},{x1:-151,x2:-136.5,z1:-31.4,z2:-28.6}];
+const ITEMN={lavendel:'Lavendelkissen für Frieda',bild:'Elsas Bild für Frieda',angebot:'Imkes Angebot für Frieda',muenze:'Goldtaler von Kapitän Petersen',fernglas:'Altes Fernglas'};
+const has=i=>(S.items||[]).includes(i);
+const friedaCheer=()=>S.einr.length>=3&&!S.moved;
+const JOKES=['Was ist grün und klopft an die Tür? – Ein Klopfsalat!','Was liegt am Strand und spricht undeutlich? – Eine Nuschel!','Welcher Fisch kann nicht schwimmen? – Das Fischstäbchen!','Was macht ein Krebs auf dem Fahrrad? – Er fährt seitwärts!'];
+const BUSSPOT={lene:[21.4,49.7],elsa:[23.2,49.6],amba:[25.6,49.7],frieda:[27.2,49.6]};
+const FAMSEAT=[[-9.3,-21.25,PI],[-7.9,-21.25,PI],[-9.3,-23.35,0],[-7.9,-23.35,0]];
+const SPOTS={dog:[[-38,-42],[44,-28],[-55,8],[42,36],[16,-46]],beach:[[-30,-69],[66,-30],[68,26],[-70,-24],[-40,64],[30,-70]],hat:[[-6,-46],[30,-30],[-44,-6],[38,44],[-58,18]]};
+const GSETS=[{n:['Herr Kowalski','Frau Kowalski','Mia','Mias Mama','Herr Jansen'],c:['#6e8b3d','#d46a6a','#ffb3c7','#8e7cc3','#2b4c7e']},
+ {n:['Herr Becker','Frau Becker','Ole','Oles Mama','Herr Lindqvist'],c:['#c0392b','#f1c40f','#7fb3ff','#16a085','#8e44ad']},
+ {n:['Herr Yilmaz','Frau Yilmaz','Paula','Paulas Mama','Herr Nielsen'],c:['#34495e','#e67e22','#c39bd3','#d35400','#27ae60']},
+ {n:['Herr Schulte','Frau Schulte','Jonas','Jonas’ Mama','Herr Möller'],c:['#2980b9','#e84393','#fdcb6e','#00b894','#636e72']}];
+const KIDAGE=()=>['fünf','sechs','sieben','fünf'][(S.day-1)%4];
+const DEKO=[{id:'lichter',n:'Lichterkette',p:4},{id:'poster',n:'Seehund-Poster',p:3},{id:'teppich',n:'Flauschteppich',p:4},{id:'lampe',n:'Stehlampe',p:5},{id:'regal',n:'Bücherregal',p:5},{id:'sitzsack',n:'Sitzsack',p:6},{id:'aquarium',n:'Aquarium',p:9}];
+const FIGTXT={lene:'Nachwuchsjournalistin. Schreibt Artikel im Redaktionsbus.',elsa:'Backt im Hotel selbst Kuchen und zeichnet an der Staffelei im Bus.',amba:'Die Modekrabbe. Näht an ihrer Nähmaschine neue Sachen.',frieda:'Macht am Schmucktisch Schmuck aus Muscheln.'};
+PEOPLE.imke=['Imke',{hair:'pony',hc:'#d9a066',skin:'#f0c4a0',top:'#ff8c42',bot:'#2e4a6b',apron:1,cap:'#2e86c1',s:1.12},-17.5,28.7,PI];
+PEOPLE.hinnerk=['Hinnerk',{hair:'short',hc:'#cfcfcf',top:'#5a6b4a',bot:'#3a3a3a',cap:'#2b3a2a',glasses:1,s:1.15},-179,-36.6,0];
+BD.push({id:'vogel',name:'Vogelwarte',x:-179,z:-36,w:7,d:5,door:'s',wall:'#e8dcc4',roof:'#5a6b4a',floor:'#c9a476',far:true});
+Object.assign(ST,{
+ umzug:{n:'Frieda zieht ein',h:'Neu auf der Insel: Frieda wohnt jetzt am Fischstand',x:'Erst wollte Frieda gar nicht auf die Insel ziehen – neben Imkes Fischstand riecht alles nach Krabben. Mit einem Lavendelkissen, einem Bild und einem eigenen Schmuckstand haben ihre Freundinnen sie umgestimmt.'},
+ gaeste:{n:'Ferienspaß mit Gästekindern',h:'Gästekinder im Hotel: „Die Insel ist das Beste!“',x:'Ein Gästekind aus dem Hotel Silbermöwe hat mit Lene die Insel erkundet. Fazit: Muscheln suchen ist besser als jedes Spielzeug.'},
+ watt:{n:'Wattwanderung',h:'Bei Ebbe unterwegs: Wattwanderung mit Nora',x:'Bei Ebbe wird der Meeresboden zum Spielplatz. Mit Tierpflegerin Nora hat unsere Reporterin fünf Krebse entdeckt. Wichtig: Bei Flut sofort zurück an Land!'},
+ schatz:{n:'Der Schatz von Kapitän Petersen',h:'Flaschenpost führt zum Schatz auf der Möweninsel!',x:'Eine alte Flaschenpost, eine Schatzkarte und ein X im Sand: Auf der Möweninsel lag eine Kiste von Kapitän Ole Petersen – mit Goldtalern und einem alten Fernglas.'},
+ heuler:{n:'Heuler gerettet',h:'Heuler am Strand: So hilft man richtig',x:'Ein kleiner Heuler lag allein am Strand. Unsere Reporterin hat ihn nicht angefasst, Abstand gehalten und die Seehundstation angerufen. Genau richtig!'},
+ hund:{n:'Lieselotte ausgebüxt',h:'Große Suche: Lieselotte war weg!',x:'Friedas Hündin Lieselotte ist ausgebüxt. Am Ende hat ihr Bellen sie verraten – und alle waren erleichtert.'},
+ sturm:{n:'Sturm über der Insel',h:'Sturm! Strandkörbe in letzter Minute gesichert',x:'Als der Sturm aufzog, hat unsere Reporterin alle Strandkörbe am Südstrand festgezurrt.'},
+ voegel:{n:'Besuch beim Vogelwart',h:'Möweninsel: Hier brüten Hunderte Vögel',x:'Vogelwart Hinnerk passt auf die Möweninsel auf. Sein Tipp: Abstand zu den Nestern halten und auf den Wegen bleiben.'}});
+
+/* ---- Töne ---- */
+const SND={ctx:null};
+function sndInit(){if(SND.ctx){try{SND.ctx.resume()}catch(e){}return}try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=SND.ctx=new C();SND.m=c.createGain();SND.m.gain.value=S.snd===false?0:.8;SND.m.connect(c.destination);
+ const nb=SND.nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ const loop=(type,f)=>{const s=c.createBufferSource();s.buffer=nb;s.loop=true;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=f;const g=c.createGain();g.gain.value=0;s.connect(fl);fl.connect(g);g.connect(SND.m);s.start();return g};
+ SND.wave=loop('lowpass',420);SND.rain=loop('highpass',1500);SND.wind=loop('bandpass',320)}catch(e){SND.ctx=null}}
+function tone(f1,f2,dur,type,vol,delay){const c=SND.ctx;if(!c||S.snd===false)return;const t=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol||.2,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(SND.m);o.start(t);o.stop(t+dur+.05)}
+function noise(dur,type,f,vol,delay){const c=SND.ctx;if(!c||S.snd===false)return;const t=c.currentTime+(delay||0),s=c.createBufferSource();s.buffer=SND.nb;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=f;const g=c.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(fl);fl.connect(g);g.connect(SND.m);s.start(t,Math.random());s.stop(t+dur+.05)}
+const sfx={gull:(v=1)=>{tone(1450,950,.22,'triangle',.06*v);tone(1350,850,.3,'triangle',.05*v,.28)},bark:(v=1)=>{tone(560,320,.11,'square',.07*v);tone(600,330,.11,'square',.07*v,.18)},seal:()=>tone(210,150,.7,'sawtooth',.05),pick:()=>tone(660,1320,.12,'sine',.12),coin:()=>{tone(988,988,.08,'square',.04);tone(1319,1319,.22,'square',.04,.08)},shutter:()=>noise(.08,'highpass',2500,.25),horn:()=>{tone(150,145,1.3,'sawtooth',.07);tone(225,218,1.3,'sawtooth',.04)},adv:()=>[523,659,784,1047].forEach((f,i)=>tone(f,f,.18,'triangle',.08,i*.11)),kick:v=>tone(150,45,.22,'sine',.3*v),hat:v=>noise(.04,'highpass',7000,.05*v),snare:v=>noise(.12,'bandpass',1800,.12*v),bass:(f,v)=>tone(f,f*.98,.35,'triangle',.12*v)};
+function sndUpdate(dt){const c=SND.ctx;if(!c)return;const p=L.g.position,t=c.currentTime,r=Math.hypot(p.x,p.z),storm=S.wx==='sturm',rainy=storm||S.wx==='regen',ins=curIn?.35:1;
+ SND.wave.gain.setTargetAtTime((Math.max(0,Math.min(1,(r-35)/40))*.22+(storm?.18:0)+(Math.hypot(p.x+175,p.z+30)<40?.15:0))*ins,t,.4);SND.rain.gain.setTargetAtTime(rainy?(storm?.12:.07)*ins:0,t,.5);SND.wind.gain.setTargetAtTime(storm?.25*ins:0,t,.6);
+ gullT-=dt;if(gullT<=0){gullT=5+Math.random()*9;if(NF<.5&&!storm)sfx.gull(Math.hypot(p.x+175,p.z+30)<40?1.3:.7)}
+ const dm=Math.hypot(p.x,p.z-57);if(dm<24&&NF<.6&&!rainy&&matsPause<=0){beatT+=dt;while(beatT>.22){beatT-=.22;beatN++;const v=(1-dm/24)*.9,st=beatN%8;if(st===0||st===4)sfx.kick(v);if(st%2===1)sfx.hat(v);if(st===2||st===6)sfx.snare(v);if(st===0)sfx.bass([55,65,49,73][(beatN>>3)%4],v)}}}
+
+/* ---- Gezeiten, Inseln, Grenzen ---- */
+function tideV(){return Math.sin(2*PI*(S.hour-3)/12.4)}
+function tideRising(){return Math.cos(2*PI*(S.hour-3)/12.4)>0}
+function waterY(){return -.35+tideV()*.27}
+function wattOpen(){return waterY()<-.43}
+function tideName(){const t=tideV();return t<-.3?'Ebbe':t>.3?'Flut':(tideRising()?'Wasser steigt':'Wasser fällt')}
+function wattAllowed(p){return Math.abs(Math.atan2(p.z,p.x))<WATT_A&&(wattOpen()||Math.hypot(p.x,p.z)>78)}
+function validPos(p){for(const r of PIERS)if(p.x>=r.x1&&p.x<=r.x2&&p.z>=r.z1&&p.z<=r.z2)return true;for(const i of ISL){const d=Math.hypot(p.x-i.x,p.z-i.z);if(d<=i.r)return true;if(i===ISL[0]&&d<=110&&wattAllowed(p))return true}return false}
+function bound(p){if(validPos(p))return;let bx=p.x,bz=p.z,bd=1e9;const tryP=(x,z)=>{const d=Math.hypot(x-p.x,z-p.z);if(d<bd){bd=d;bx=x;bz=z}};
+ for(const r of PIERS)tryP(Math.min(r.x2,Math.max(r.x1,p.x)),Math.min(r.z2,Math.max(r.z1,p.z)));
+ for(const i of ISL){const dx=p.x-i.x,dz=p.z-i.z,d=Math.hypot(dx,dz)||1;const R=(i===ISL[0]&&wattAllowed(p))?110:i.r;tryP(i.x+dx/d*Math.min(d,R),i.z+dz/d*Math.min(d,R))}
+ p.x=bx;p.z=bz}
+
+/* ---- Tag, Nacht, Wetter ---- */
+const C1=new THREE.Color(),C2=new THREE.Color();
+function clockStr(){const h=Math.floor(S.hour),m=Math.floor((S.hour-h)*4)*15;return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')}
+function wxName(){return{sonnig:'sonnig',wolkig:'wolkig',regen:'Regen',sturm:'Sturm!'}[S.wx]||'sonnig'}
+function randomWx(){const r=Math.random();return r<.4?'sonnig':r<.65?'wolkig':r<.87?'regen':'sturm'}
+function setWeather(w){if(S.wx===w)return;const old=S.wx;S.wx=w;
+ if(w==='sturm'){S.korbSec=[];toast('Sturmwarnung! Die Strandkörbe am Südstrand müssen gesichert werden.','#ff5f57');pushMsg('papa','papa','Sturm zieht auf! Kannst du die Strandkörbe am Strand sichern? Der Verleih zahlt was dafür.');if(!ADV&&Math.random()<.5)advStart('hut')}
+ else if(w==='regen')toast('Es fängt an zu regnen!','#6b8fa8');
+ else if(old==='regen'||old==='sturm')toast('Der Regen hört auf!','#f0b429');
+ SIS.forEach(id=>{const P=NPC[id];if(P&&P!==L&&!FOL.find(f=>f.e===P)&&!lessonOn)goHome(P)});
+ if((w==='regen'||w==='sturm')&&FOL.find(f=>f.e===NPC.amba))setTimeout(()=>say(NPC.amba,'Regen! Lass uns in den Redaktionsbus, da ist es trocken!',3.5),1500)}
+function homeOf(P){const id=P.id,rainy=S.wx==='regen'||S.wx==='sturm';
+ if(rainy&&SIS.includes(id)&&!(id==='frieda'&&!S.moved)&&!(id==='elsa'&&S.streit)){const b=BUSSPOT[id];return{x:b[0],z:b[1],ry:0}}
+ if(id==='lene')return{x:-21,z:11.5,ry:0};return P.home}
+function envUpdate(dt){
+ if(!ride&&!dinnerOn&&!lessonOn)S.hour+=dt/25;
+ if(S.hour>=24){S.hour-=24;S.day++;applyGuests()}
+ const h=S.hour,nf=NF=h<5?1:h<7.5?1-(h-5)/2.5:h<18.5?0:h<21?(h-18.5)/2.5:1;
+ const sf=Math.max(0,1-Math.abs(h-19.6)/1.3)+Math.max(0,1-Math.abs(h-6.3)/1.2);
+ const wf={sonnig:0,wolkig:.3,regen:.55,sturm:.8}[S.wx]||0;
+ C1.set('#a4d9ef').lerp(C2.set('#7d8c96'),wf).lerp(C2.set('#f2a46b'),sf*.45*(1-wf)).lerp(C2.set('#0b1730'),nf);
+ scene.background.copy(C1);scene.fog.color.copy(C1);
+ hemi.intensity=.22+.52*(1-nf)-wf*.12;sun.intensity=(.08+.92*(1-nf))*(1-wf*.55);sun.color.set(sf>.25?'#ffc890':'#fff1d6');
+ waterM.position.y=waterY();waterM.material.color.set('#2c8fb3').lerp(C2.set('#53707c'),wf*.6).lerp(C2.set('#0d2b3d'),nf*.85);
+ foam.position.y=waterM.position.y+.07;foam.material.opacity=(.3+Math.sin(time*1.2)*.12)*(1+wf);
+ const gl=M('#a9dcf0',{roughness:.15,metalness:.2});gl.emissive.set('#ffcf73');gl.emissiveIntensity=nf*.85;
+ M('#ffffff',{roughness:1}).color.set('#ffffff').lerp(C2.set('#8a949c'),wf);
+ beam.visible=nf>.3;beam.rotation.y+=dt*.8;stars.visible=nf>.05;stars.material.opacity=nf*(1-wf);
+ GULLS.forEach(G=>G.g.visible=nf<.5&&S.wx!=='sturm');
+ rain.visible=(S.wx==='regen'||S.wx==='sturm')&&!curIn;
+ const wo=wattOpen();CRABS.forEach(c=>c.g.visible=wo&&!c.hid);
+ if(wo!==lastWattOpen){lastWattOpen=wo;if(started)toast(wo?'Ebbe! Im Osten der Insel ist jetzt das Watt begehbar.':'Die Flut kommt – das Watt wird wieder zum Meer.','#8a7a5e')}
+ clockT-=dt;if(clockT<=0){clockT=.5;$('clock').textContent='Tag '+S.day+' · '+clockStr()+' · '+tideName()+' · '+wxName()}
+ if(S.hour>=13&&S.hour<14&&S.wxDay!==S.day){S.wxDay=S.day;if(S.day>1&&Math.random()<.45)setWeather(randomWx())}}
+
+/* ---- Gesichter ---- */
+function faceAnim(P,dt){if(!P.eyes||!P.eyes.length)return;P.bk=(P.bk==null?Math.random()*4:P.bk)-dt;const bl=P.bk<.13;if(P.bk<0)P.bk=2+Math.random()*4;P.eyes.forEach(e=>e.scale.y=bl?.12:1);P.talk=Math.max(0,(P.talk||0)-dt);if(P.mouth)P.mouth.scale.y=P.talk>0?1+Math.abs(Math.sin(P.t*15))*1.4:1}
+
+/* ---- Clique & Figurenwechsel ---- */
+function cliqueWant(id){const P=NPC[id];if(!P||P===L)return false;if(id==='elsa'&&S.streit&&CUR==='lene')return false;if(id==='lene'&&S.streit&&CUR==='elsa')return false;if(id==='frieda'&&!S.moved)return false;if(walkOn)return true;return !!S.clique}
+function syncClique(){if(lessonOn||dinnerOn||ride)return;for(const id of SIS){const P=NPC[id];if(!P||P===L)continue;const inF=FOL.find(f=>f.e===P),want=cliqueWant(id);if(want&&!inF){setSit(P,false);FOL.push({e:P})}else if(!want&&inF){FOL=FOL.filter(f=>f.e!==P);goHome(P)}}}
+function canSwitch(id){if(id===CUR)return 'Du spielst schon '+SNAME[id]+'.';if(id==='frieda'&&!S.moved)return 'Frieda ist noch zu traurig – muntere sie erst auf.';if(L.carry||feed||walkOn||lessonOn||dinnerOn||ride||sitting>=0||kidFollow||wattQ||(hatOn&&hatOn.parent))return 'Mach erst fertig, was du gerade tust.';return null}
+function switchTo(id,instant){const why=instant?null:canSwitch(id);if(why)return toast(why);
+ const go=()=>{const old=L,N=NPC[id];FOL=FOL.filter(f=>f.e!==N);setSit(N,false);N.carry=false;L=N;CUR=id;S.cur=id;if(id!=='lene')S.played=true;
+  for(const k in carryM)L.body.add(carryM[k]);L.arms[1].add(iceM);
+  if(old!==L){setSit(old,false);old.carry=false;if(!cliqueWant(old.id))goHome(old)}
+  yaw=L.g.rotation.y+PI;lastMoney='';updHUD();syncClique();if(!instant)toast('Du spielst jetzt '+SNAME[id]+'!','#8e7cc3')};
+ instant?go():fade(go)}
+
+/* ---- Spaziergang (mit Clique) ---- */
+function startWalk(){walkOn=true;walkD=0;walkTold=false;if(!FOL.find(f=>f.e===DOG))FOL.unshift({e:DOG});syncClique();pushMsg('group','amba','Spaziergang mit Lieselotte! Wir sind dabei!!');toast('Spaziergang gestartet! Lauf über die Insel.')}
+function endWalk(){walkOn=false;FOL=FOL.filter(f=>f.e!==DOG);syncClique();DOG.g.position.set(DOG.home.x,0,DOG.home.z);
+ if(walkD>60&&!S.walked){S.walked=true;addStory('spaziergang');dlg('Frieda','Was für ein schöner Spaziergang! Lieselotte ist jetzt total müde und glücklich.')}else dlg('Frieda',walkD>60?'Danke fürs Mitgehen! Bis zum nächsten Mal!':'Schon vorbei? Lieselotte wollte noch weiter laufen!')}
+
+/* ---- Frieda & Fischstand ---- */
+function placeFrieda(){const F=NPC.frieda;
+ if(S.moved){F.home={x:-21.3,z:28.7,ry:PI};DOG.home={x:-22.8,z:27}}
+ else if(S.einr.length>=3){F.home={x:-10.45,z:32.4,ry:PI/2,sit:.46};DOG.home={x:-9,z:30.8}}
+ else if(S.boxes>=5){F.home={x:-6.2,z:30.2,ry:PI};DOG.home={x:-9.5,z:30.5}}
+ else{F.home={x:-10.6,z:20.3,ry:-PI/2};DOG.home={x:-9.8,z:19.6}}
+ if(F!==L&&!FOL.find(f=>f.e===F))goHome(F);
+ if(!walkOn&&!(ADV&&ADV.id==='hund')&&!FOL.find(f=>f.e===DOG))DOG.g.position.set(DOG.home.x,0,DOG.home.z)}
+function doEinr(id){S.einr.push(id);furnishFrieda(id);updBoxes();say(NPC.frieda,pick(['Okay, das sieht gut aus.','Hm. Ganz schön.','Danke …']),2.5);sfx.pick();
+ if(S.einr.length>=3){placeFrieda();setTimeout(()=>pushMsg('group','amba','Wir müssen Frieda aufmuntern! Sie ist so traurig wegen dem Fischgeruch.'),2500);setTimeout(()=>pushMsg('group','elsa','Ich mal ihr was Schönes!'),5000);
+  dlg('Frieda','Das Zimmer ist schön geworden. Danke. Aber … es riecht trotzdem nach Fisch. Ich will hier nicht wohnen!',[{t:'Wir muntern dich auf!',f:()=>toast('Muntere Frieda auf: Frag Amba, Elsa und Imke vom Fischstand.')}])}}
+function cheerHint(){const m=[];if(!S.cheer.includes('duft'))m.push(has('lavendel')?'Du hast ja was Duftendes dabei!':'Wenn es hier nur nicht so nach Fisch riechen würde … (Amba kann bestimmt was nähen.)');if(!S.cheer.includes('bild'))m.push(has('bild')?'Ist das ein Bild für mich?':'Meine Wände sind so leer. (Elsa malt so schön!)');if(!S.cheer.includes('imke'))m.push(has('angebot')?'Was hat Imke denn gesagt?':'Und was soll ich hier überhaupt machen? (Vielleicht weiß Imke vom Fischstand was.)');return m.join('\n\n')}
+function cheerShort(){const m=[];if(!S.cheer.includes('duft'))m.push(has('lavendel')?'Lavendelkissen zu Frieda bringen':'Amba um etwas Duftendes bitten');if(!S.cheer.includes('bild'))m.push(has('bild')?'Bild zu Frieda bringen':'Elsa ein Bild malen lassen');if(!S.cheer.includes('imke'))m.push(has('angebot')?'Imkes Angebot Frieda erzählen':'mit Imke am Fischstand reden');return m.join(', ')+'.'}
+function friedaBild(){const m=plane(.9,.66,new THREE.MeshBasicMaterial({map:canvasTex(300,220,g=>drawSketch(g,300,220,'lieselotte'))}),-12.83,1.9,32.6,PI/2);box(.98,.74,.03,'#8b5e3c',-12.86,1.9,32.6,null,false).rotation.y=PI/2}
+function buildStand(){if(buildStand.done)return;buildStand.done=true;fb(1.4,.8,.8,'#ffffff',-21.3,27.6);for(let i=0;i<9;i++)sph(.05,pick(['#ffd0c2','#7fe0d0','#ffb3c7','#fff2e0']),-21.85+i*.14,.85,27.6,null,6,false);plane(1.4,.4,new THREE.MeshBasicMaterial({map:textTex('Friedas Schmuck','#ffb3c7','#14303d',512,128,52)}),-21.3,1.25,27.18,PI)}
+function cheer(item,key,text){S.items=S.items.filter(x=>x!==item);S.cheer.push(key);sfx.pick();if(key==='bild')friedaBild();
+ if(S.cheer.length>=3){dlg('Frieda',text+'\n\nWisst ihr was? Vielleicht ist es hier doch ganz schön. Mit euch, mit Lieselotte, mit dem Meer … und an den Fischgeruch gewöhn ich mich auch noch. Ich bleibe!',[{t:'Juhuu! Seaside Sisters!',f:()=>{S.moved=true;buildStand();placeFrieda();addStory('umzug');syncClique();sfx.adv();setTimeout(()=>pushMsg('group','frieda','Okay, offiziell: Ich wohne jetzt hier! Danke, ihr seid die Besten!!'),1500);setTimeout(()=>pushMsg('group','amba','SEASIDE SISTERS FOREVER!'),3500)}}])}
+ else dlg('Frieda',text+'\n\nMir geht\'s schon ein bisschen besser.')}
+function makeLavendel(){say(NPC.amba,'Ratter, ratter, ratter …',2);setTimeout(()=>{if(!has('lavendel'))S.items.push('lavendel');sfx.pick();dlg('Amba','Fertig! Ein Lavendelkissen – das riecht nach Blumen statt nach Fisch. Bring es Frieda!')},1800)}
+function elsaBild(){say(NPC.elsa,'Kritzel, kritzel …',2);setTimeout(()=>{if(!has('bild'))S.items.push('bild');sfx.pick();dlg('Elsa','Fertig! Frieda und Lieselotte am Strand. Bring es ihr!')},1800)}
+
+/* ---- Streit zwischen Lene und Elsa ---- */
+const STREIT=['Du hast schon wieder MEINE Haarbürste genommen! Jetzt sind lauter blonde Haare drin!','Du hast in mein Skizzenbuch geguckt, ohne zu fragen!','Immer darfst DU mit Nora zu den Seehunden! Ich will auch mal!','Du hast mein Lieblings-T-Shirt angezogen – und jetzt ist ein Eisfleck drauf!','Du hast Mama erzählt, dass ich vom Gästekuchen genascht hab!'];
+function startStreit(){const E=NPC.elsa;S.streit={r:Math.floor(Math.random()*STREIT.length),soft:false};face(E);E.talk=2.4;say(E,'LENE!!!',2);
+ dlg('Elsa (sauer)',STREIT[S.streit.r],[{t:'Gar nicht wahr!',f:()=>{dlg('Elsa','Doch! Ich rede nicht mehr mit dir. Hmpf!');streitGo()}},{t:'Selber schuld!',f:()=>{dlg('Elsa','WAS?! Du bist so gemein! Ich geh!');streitGo()}},{t:'Tut mir leid …',f:()=>{S.streit.soft=true;dlg('Elsa','Hmpf. Ein „Tut mir leid“ reicht nicht. Ein Entschuldigungs-Eis vielleicht …');streitGo()}}])}
+function streitGo(){syncClique();setTimeout(()=>pushMsg('group','amba','Oh nein … streitet ihr zwei schon wieder?'),2500);setTimeout(()=>pushMsg('group','frieda','Zwillinge eben. Die vertragen sich bestimmt bald wieder!'),5500)}
+function streitTalk(){const o=[];if(iceT>0)o.push({t:'Ich hab dir ein Eis mitgebracht',f:()=>{iceT=0;iceM.visible=false;versoehnt('Ein Eis? Für mich? … Na gut. Du bist die beste Schwester. Manchmal.')}});
+ if(S.shells>0)o.push({t:'Ich schenk dir meine schönste Muschel',f:()=>{S.shells--;versoehnt('Die ist ja wunderschön … Okay. Ich bin nicht mehr sauer.')}});
+ o.push({t:'Tut mir wirklich leid!',f:()=>dlg('Elsa',S.streit&&S.streit.soft?'Hab ich doch gesagt: Ein Entschuldigungs-Eis würde helfen …':'Hmpf! Lass mich in Ruhe.')},{t:'Okay, dann eben nicht'});
+ dlg('Elsa (sauer)','Was willst du? Ich bin noch sauer!',o)}
+function versoehnt(t,cb){S.streit=null;S.vers=(S.vers||0)+1;streitNext=time+300+Math.random()*240;dlg('Elsa',t,[{t:'Zwillings-Umarmung!',f:()=>{say(NPC.elsa,'Hab dich lieb, Schwesterherz!',3);say(NPC.lene,'Ich dich auch!',3);sfx.coin();pushMsg('group','elsa','Lene und ich haben uns wieder vertragen :)');syncClique();cb&&cb()}}])}
+
+/* ---- Abendessen & Schlafen ---- */
+function dinnerAvail(){return S.hour>=18.3&&S.hour<22&&S.dinnerDay!==S.day&&(CUR==='lene'||CUR==='elsa')}
+function dinner(){fade(()=>{dinnerOn=true;if(sitting>=0)standUp();[NPC.lene,NPC.elsa,NPC.mama,NPC.papa].forEach((P,i)=>{const s=FAMSEAT[i];P.g.position.set(s[0],0,s[1]);P.g.rotation.y=s[2];setSit(P,true,.47)});yaw=PI*.5;
+ setTimeout(()=>{const o=[];if(S.streit)o.push({t:'Elsa und ich haben uns gestritten …',f:()=>dlg('Mama','Ach, ihr zwei! Ihr seid Zwillinge – ihr gehört zusammen. Sagt euch Entschuldigung.',[{t:'Tut mir leid, Elsa.',f:()=>versoehnt('Mir tut es auch leid. Lass uns nicht mehr streiten!',endDinner)}])});
+  if(S.articles.length)o.push({t:'Ich hab einen Artikel geschrieben!',f:()=>dlg('Papa','„'+ST[S.articles[S.articles.length-1]].h+'“ – den hab ich gelesen! Unsere Reporterin. Ich bin so stolz.',[{t:'Danke, Papa!',f:endDinner}])});
+  o.push({t:'Erzähl einen Witz, Papa!',f:()=>dlg('Papa',pick(JOKES),[{t:'Hahaha!',f:endDinner}])});
+  o.push({t:'Was machen wir morgen?',f:()=>dlg('Mama','Morgen kommen neue Gäste ins Hotel. Und wenn Ebbe ist, macht Nora vielleicht eine Wattwanderung mit euch!',[{t:'Klingt toll!',f:endDinner}])});
+  dlg('Papa','Mmmh, Mamas Krabbensuppe! Na, ihr zwei – wie war euer Tag?',o)},500)})}
+function endDinner(){S.dinnerDay=S.day;fade(()=>{dinnerOn=false;[NPC.lene,NPC.elsa,NPC.mama,NPC.papa].forEach(P=>{setSit(P,false);if(P===L)P.g.position.set(-8.6,0,-19.6);else if(FOL.find(f=>f.e===P))P.g.position.set(-7.4,0,-19.2);else goHome(P)});toast('Satt und glücklich!','#f0b429')})}
+function goToBed(){if(S.hour>=6)S.day++;S.hour=7;S.allow=0;bake=null;dinnerOn=false;if(sitting>=0)standUp();
+ if(kidFollow){kidFollow=false;FOL=FOL.filter(f=>f.e!==NPC.mia);goHome(NPC.mia)}
+ if(CUR==='amba')tp(8.5,30.4,PI);else if(CUR==='frieda')tp(-11.4,30.4,PI);else tp(CUR==='elsa'?-21.9:-24.6,8.9,PI);
+ S.strub=1;setWeather(randomWx());applyGuests();waitT=Math.floor(Math.random()*3);sleeping=false;
+ toast('Guten Morgen! Tag '+S.day+' auf der Insel.','#f0b429');if(CUR==='lene')setTimeout(()=>say(L,'Oh nein – Bettfrisur!',3),600);
+ if(CUR==='lene'&&!S.streit&&Math.random()<.3)streitNext=time+40}
+
+/* ---- Hotelgäste ---- */
+function applyGuests(){const g=GSETS[(S.day-1)%GSETS.length];[['kowa',0],['kowa2',1],['mia',2],['miamama',3],['jansen',4]].forEach(([id,i])=>{const P=NPC[id];if(!P)return;P.name=g.n[i];if(P.lbl)P.lbl.e.textContent=g.n[i];P.topM.color.set(g.c[i])});waitWish=Math.floor(Math.random()*CAKES.length)}
+
+/* ---- Fotos ---- */
+function takePhoto(){if(phoneOpen)closePhone();if(dlgOpen||modalOpen)return;photoReq=true;const f=$('flash');f.classList.add('on');setTimeout(()=>f.classList.remove('on'),170);sfx.shutter()}
+function photoCaption(){const p=L.g.position;let best=null,bd=8;for(const id in NPC){const P=NPC[id];if(P===L||(id==='omi'&&P.hideLbl))continue;const d=P.g.position.distanceTo(p);if(d<bd){bd=d;best=id==='mats'?'Mats beim Breakdance':P.name}}
+ if(ADV&&ADV.id==='heuler'&&pupM.g.visible&&pupM.g.position.distanceTo(p)<10)return 'Ein Heuler am Strand';
+ if(Math.hypot(p.x+46,p.z-42)<10)return 'Die Heuler im Seehundbecken';if(Math.hypot(p.x-50,p.z+40)<14)return 'Der Leuchtturm';if(Math.hypot(p.x+175,p.z+30)<35)return best||'Möwen auf der Möweninsel';if(Math.hypot(p.x,p.z)>79&&Math.abs(Math.atan2(p.z,p.x))<WATT_A)return 'Im Watt';
+ return (best||(curIn?curIn.name:'Die Insel'))+(NF>.5?' bei Nacht':S.wx==='sturm'?' im Sturm':'')}
+function capturePhoto(){try{const c=document.createElement('canvas'),w=240,h=Math.min(180,Math.round(240*innerHeight/innerWidth));c.width=w;c.height=h;c.getContext('2d').drawImage(R.domElement,0,0,w,h);const u=c.toDataURL('image/jpeg',.6);if(u.length<200)throw 0;S.photos.push({u,c:photoCaption(),d:S.day});if(S.photos.length>9)S.photos.shift();toast('Foto gemacht: '+S.photos[S.photos.length-1].c,'#ffd447');saveState()}catch(e){toast('Das Foto hat leider nicht geklappt.')}}
+function writeMenu(){if(!S.stories.length)return dlg('Lene','Ich habe gerade keine neue Story. Ich sollte über die Insel gehen und mit Leuten reden – oder ein Abenteuer erleben!');
+ dlg('Lene – Redaktionsbus','Worüber schreibe ich?',S.stories.map(id=>({t:ST[id].n,f:()=>{const ph=S.photos.slice(-4).reverse();if(!ph.length)return doWrite(id,null);dlg('Lene','Welches Foto kommt dazu?',ph.map(p=>({t:p.c,f:()=>doWrite(id,p.u)})).concat([{t:'Ohne Foto',f:()=>doWrite(id,null)}]))}})).concat([{t:'Später'}]))}
+function doWrite(id,u){toast('Tipp, tipp, tipp …');setTimeout(()=>{S.stories=S.stories.filter(x=>x!==id);S.articles.push(id);if(u)S.artPh[id]=u;addMoney(u?4:3,'für deinen Artikel'+(u?' mit Foto':''));
+ dlg('Inselzeitung','Dein Artikel ist erschienen:\n„'+ST[id].h+'“',[{t:'In der Zeitung lesen',f:()=>openPhone('zeitung')},{t:'Super!'}]);setTimeout(()=>pushMsg('group',pick(S.streit?['amba','frieda']:['amba','elsa','frieda']),pick(['Hab deinen Artikel gelesen – mega!','Unsere Reporterin! Ich bin so stolz!','Der Artikel ist sooo gut!'])),2500)},1400)}
+
+/* ---- Deko ---- */
+function placeDeko(id){
+ if(id==='lichter')for(let i=0;i<15;i++)sph(.06,M('#ffe680',{emissive:'#ffd84a',emissiveIntensity:.9}),-25.8+i*.4,2.35-Math.sin(i/14*PI)*.25,5.25,null,6,false);
+ if(id==='poster')plane(1,1.3,new THREE.MeshBasicMaterial({map:canvasTex(200,260,g=>{g.fillStyle='#2c8fb3';g.fillRect(0,0,200,260);g.fillStyle='#8f969e';g.beginPath();g.ellipse(100,150,60,38,0,0,7);g.fill();g.beginPath();g.arc(150,120,28,0,7);g.fill();g.fillStyle='#111';g.beginPath();g.arc(158,114,4,0,7);g.arc(144,114,4,0,7);g.fill();g.fillStyle='#fff';g.font='600 22px Fredoka, sans-serif';g.textAlign='center';g.fillText('Rettet die',100,40);g.fillText('Heuler!',100,66)})}),-25.82,1.8,9,PI/2);
+ if(id==='teppich')flat(new THREE.CircleGeometry(1,28),'#9bdcd0',-17.6,.065,10.3);
+ if(id==='lampe'){cyl(.05,.05,1.6,'#555555',-25.3,.8,9.6,null,6);cyl(.12,.3,.35,M('#fff2c0',{emissive:'#ffd27a',emissiveIntensity:.8}),-25.3,1.7,9.6,null,12,false);CIR.push({x:-25.3,z:9.6,r:.25})}
+ if(id==='regal'){fb(1.5,1.6,.45,'#c08a5a',-19.9,5.45);for(let i=0;i<8;i++)box(.14,.32,.3,pick(['#c0392b','#2e86c1','#27ae60','#f1c40f','#8e44ad']),-20.5+(i%4)*.2,.55+Math.floor(i/4)*.6,5.6,null,false)}
+ if(id==='sitzsack'){const s=sph(.55,'#ff7aa8',-22.7,.32,10.6,null,14);s.scale.set(1,.6,1);CIR.push({x:-22.7,z:10.6,r:.5})}
+ if(id==='aquarium'){fb(.6,.7,1.2,'#8b5e3c',-14.65,11.6);box(.55,.5,1.1,M('#7fc8e8',{transparent:true,opacity:.55,roughness:.1}),-14.65,.96,11.6,null,false);for(let i=0;i<3;i++)sph(.05,'#ff8c42',-14.65,.9+i*.08,11.2+i*.35,null,6,false)}}
+function buyDeko(id){const d=DEKO.find(x=>x.id===id);if(!d||S.deko.includes(id))return;if(S.money<d.p)return toast('Dafür reicht dein Geld noch nicht.');addMoney(-d.p,'für '+d.n);S.deko.push(id);placeDeko(id);toast(d.n+' steht jetzt in eurem Zimmer!','#ff9fb5')}
+
+/* ---- Fähre ---- */
+function startRide(to){if(sitting>=0)standUp();fade(()=>{const a=to==='moewe'?{x:-98,z:0}:{x:-133.5,z:-30},b=to==='moewe'?{x:-133.5,z:-30}:{x:-98,z:0};ride={t:0,a,b,to};ferryM.position.set(a.x,0,a.z);ferryM.rotation.y=Math.atan2(-(b.z-a.z),b.x-a.x);S.ferry=true;sfx.horn();toast(to==='moewe'?'Leinen los – auf zur Möweninsel!':'Zurück zur Insel!','#2e86c1')})}
+function rideUpd(dt){ride.t+=dt;const k=Math.min(1,ride.t/8),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,x=ride.a.x+(ride.b.x-ride.a.x)*e,z=ride.a.z+(ride.b.z-ride.a.z)*e;
+ ferryM.position.set(x,Math.sin(time*2)*.08,z);ferryM.rotation.z=Math.sin(time*1.6)*.03;const th=ferryM.rotation.y,c=Math.cos(th),s=Math.sin(th);
+ const place=(P,lx,lz)=>P.g.position.set(x+lx*c+lz*s,.74+ferryM.position.y,z-lx*s+lz*c);
+ place(L,-.4,0);L.g.rotation.y=th+PI/2;FOL.forEach((f,i)=>{place(f.e,-1.3-Math.floor(i/2)*.8,i%2?.6:-.6);f.e.g.rotation.y=th+PI/2});
+ if(k>=1){const to=ride.to;ride=null;ferryM.rotation.z=0;if(to==='moewe')tp(-138.2,-30,-PI/2);else tp(-92.6,0,PI/2);toast(to==='moewe'?'Willkommen auf der Möweninsel!':'Zurück auf der Insel!','#2e86c1')}}
+
+/* ---- Abenteuer ---- */
+const ADVN={hund:'Lieselotte ist weggelaufen!',flasche:'Am Strand liegt eine Flaschenpost!',heuler:'Ein Heuler liegt allein am Strand!',hut:'Der Wind hat Omi Almis Hut weggeweht!'};
+function advAvail(){const a=['heuler','hut'];if(!walkOn&&!FOL.find(f=>f.e===DOG))a.push('hund');if(!S.treasure)a.push('flasche','flasche');return a.filter(x=>x!==lastAdv)}
+function advStart(id){if(ADV)return;lastAdv=id;const sp=pick(id==='hund'?SPOTS.dog:id==='hut'?SPOTS.hat:SPOTS.beach);ADV={id,stage:1,pos:{x:sp[0],z:sp[1]}};sfx.adv();toast('Abenteuer: '+ADVN[id],'adv');
+ if(id==='hund'){DOG.g.position.set(sp[0],0,sp[1]);pushMsg('group','frieda','HILFE!!! Lieselotte ist weggelaufen! Habt ihr sie gesehen?!');setTimeout(()=>pushMsg('group','amba','Oh nein! Hört mal – bellt da nicht irgendwo was?'),3500)}
+ if(id==='flasche'){bottleM.position.set(sp[0],.1,sp[1]);bottleM.visible=true;pushMsg('group','elsa','Ich hab vom Hotelfenster was Glitzerndes am Strand gesehen! Eine Flasche?')}
+ if(id==='heuler'){pupM.g.position.set(sp[0],.12,sp[1]);pupM.g.visible=true;pushMsg('nora','nora','Falls ihr am Strand einen Heuler seht: nicht anfassen und mich sofort anrufen!')}
+ if(id==='hut'){hutM.position.set(sp[0],.12,sp[1]);hutM.visible=true;const O=NPC.omi,o=B.omi.doorOut;setSit(O,false);O.g.position.set(o.x,0,o.z);O.g.rotation.y=o.ry+PI;omiFound=true;O.hideLbl=false;omiK=-1;pushMsg('mama','mama','Omi Almi hat angerufen: Der Wind hat ihren Lieblingshut weggeweht! Hilfst du suchen?')}}
+function advEnd(story){if(ADV&&story&&!S.advDone.includes(ADV.id))S.advDone.push(ADV.id);if(story)addStory(story);ADV=null;advNext=time+150+Math.random()*120}
+function advHint(){const a=ADV;if(a.id==='hund')return a.caught?'Bring Lieselotte zurück zu Frieda.':'Lieselotte ist weg! Hör auf das Bellen – der rote Kreis auf der Karte zeigt ungefähr, wo sie ist.';
+ if(a.id==='flasche')return a.stage===1?'Am Strand liegt eine Flaschenpost – der rote Kreis auf der Karte zeigt, wo.':'Schatzkarte! Fahr mit der Fähre (Anleger im Westen) zur Möweninsel und grab zehn Schritte südlich vom alten Pfahl.';
+ if(a.id==='heuler')return 'Ein Heuler liegt allein am Strand. Finde ihn – aber nicht anfassen!';return a.got?'Bring Omi Almi ihren Hut – sie wartet vor ihrem Haus.':'Omi Almis Hut ist weggeweht! Such ihn auf der Insel.'}
+function advMarker(){const a=ADV;if(!a)return null;if(a.id==='hund')return a.caught?null:{x:a.pos.x+6,z:a.pos.z-5};if(a.id==='flasche')return a.stage===1?a.pos:{x:-167,z:-17.5};if(a.id==='heuler')return pupM.g.visible?a.pos:null;return a.got?B.omi.doorOut:a.pos}
+function catchDog(){ADV.caught=true;if(!FOL.find(f=>f.e===DOG))FOL.unshift({e:DOG});say(DOG,'Wuff! Wuff!',2);sfx.bark();toast('Du hast Lieselotte! Bring sie zu Frieda.','#ffb3c7')}
+function advHundDone(){if(!ADV||ADV.id!=='hund')return;if(!walkOn)FOL=FOL.filter(f=>f.e!==DOG);const F=NPC.frieda;if(F!==L)say(F,'LIESELOTTE!!!',2.5);sfx.bark();dlg('Frieda','Lieselotte! Da bist du ja, du kleine Ausreißerin! Danke, danke, danke!',[{t:'Gern geschehen!'}]);addMoney(3,'Finderlohn von Frieda');advEnd('hund');setTimeout(()=>{if(!walkOn&&!FOL.find(f=>f.e===DOG))DOG.g.position.set(DOG.home.x,0,DOG.home.z)},4000)}
+function pickBottle(){bottleM.visible=false;ADV.stage=2;xM.visible=true;sfx.adv();dlg('Flaschenpost','In der Flasche steckt ein alter, gerollter Zettel:\n\n„Wer dies findet: Auf der Möweninsel, zehn Schritte südlich vom alten Pfahl, liegt mein Schatz.\n– Kapitän Ole Petersen, 1958“',[{t:'Eine Schatzkarte!!',f:()=>{pushMsg('group','amba','WAS?! Eine Schatzkarte?! Wir kommen mit!!');setTimeout(()=>pushMsg('group','frieda','Die Fähre zur Möweninsel fährt vom Anleger im Westen!'),2500)}}])}
+function digTreasure(){say(L,'Buddel, buddel …',1.6);sfx.pick();setTimeout(()=>{xM.visible=false;chestM.visible=true;sfx.adv();S.treasure=true;S.items.push('muenze','fernglas');addMoney(15,'Goldtaler aus der Schatzkiste');dlg('Schatzkiste!','Eine alte Holzkiste! Darin: glänzende Goldtaler und ein altes Fernglas von Kapitän Ole Petersen.',[{t:'Wir haben den Schatz gefunden!'}]);advEnd('schatz');FOL.forEach(f=>{if(SIS.includes(f.e.id))say(f.e,pick(['Wahnsinn!!','Ein echter Schatz!','Juhuuu!']),2.5)})},1700)}
+function heulerDlg(){dlg('Lene','Ein kleiner Heuler – ganz allein! Er schaut mich mit großen, dunklen Augen an. Was mache ich?',[{t:'Streicheln',f:()=>dlg('Lene','Nein, lieber nicht! Wenn man Heuler anfasst, nimmt ihre Mutter sie vielleicht nicht mehr an. Abstand halten!',[{t:'Nora anrufen',f:callNoraHeuler}])},{t:'Nora anrufen',f:callNoraHeuler},{t:'Erst ein Foto machen',f:()=>setTimeout(takePhoto,200)}])}
+function callNoraHeuler(){ADV.stage=2;dlg('Nora (Telefon)','Ein Heuler? Gut, dass du anrufst! Bleib auf Abstand – ich komme sofort!');setTimeout(()=>{const N=NPC.nora;FOL=FOL.filter(f=>f.e!==N);N.g.position.set(pupM.g.position.x+1.6,0,pupM.g.position.z+.6);N.g.rotation.y=-PI/2;say(N,'Na, du Kleiner? Ich bring dich in Sicherheit.',3);
+ setTimeout(()=>{pupM.g.visible=false;if(!dlgOpen)dlg('Nora','Danke, Lene! Du hast alles richtig gemacht: nicht anfassen, Abstand halten, Seehundstation anrufen. Der Kleine kommt jetzt zu Kuddel, Smilla und Hein.');addMoney(3,'Dankeschön von der Seehundstation');advEnd('heuler');setTimeout(()=>goHome(N),5000)},3500)},4000)}
+function pickHat(){hutM.visible=false;ADV.got=true;L.head.add(hatOn);hatOn.position.set(0,.13,0);sfx.pick();toast('Du hast Omis Hut! Bring ihn zu Omi Almi – sie wartet vor ihrem Haus.','#ffd447')}
+
+/* ---- Watt ---- */
+function crabAct(c){c.hid=true;c.t=45;sfx.pick();S.crabs=(S.crabs||0)+1;if(wattQ){wattQ.n++;toast('Krebs gefunden! ('+wattQ.n+'/5)','#8a7a5e');if(wattQ.n>=5)endWatt(true)}else toast(pick(['Eine Strandkrabbe! Sie läuft seitwärts davon.','Ein kleiner Krebs gräbt sich schnell im Schlick ein.']))}
+function startWatt(){const N=NPC.nora;wattQ={n:0};if(!FOL.find(f=>f.e===N))FOL.push({e:N});dlg('Nora','Super! Das Watt liegt im Osten der Insel. Wir suchen 5 Krebse. Aber Achtung: Wenn die Flut kommt, müssen wir sofort zurück!')}
+function endWatt(ok){const N=NPC.nora;FOL=FOL.filter(f=>f.e!==N);wattQ=null;if(ok){if(!S.watt){S.watt=true;addStory('watt')}dlg('Nora','Fünf Krebse! Wusstest du, dass Krebse seitwärts laufen, weil ihre Beine so gebaut sind? Und jede Flut bringt neues Futter ins Watt.',[{t:'Cool!',f:()=>setTimeout(()=>goHome(N),3000)}])}else setTimeout(()=>goHome(N),3000)}
+function rescue(){rescuing=true;fade(()=>{tp(73,0,-PI/2);rescuing=false;if(wattQ)endWatt(false);const N=NPC.nora;N.g.position.set(71.4,0,1.2);N.g.rotation.y=PI/2;dlg('Nora','Puh, das war knapp! Ich hab dich gerade noch rausgeholt. Bei Flut darf man nie im Watt bleiben – das Wasser kommt schneller, als man denkt!',[{t:'Danke, Nora!',f:()=>setTimeout(()=>goHome(N),3000)}])})}
+
+/* ---- Strandkörbe im Sturm ---- */
+function stormKorb(i){return S.wx==='sturm'&&!S.korbSec.includes(i)&&sitting!==i}
+function secureKorb(i){S.korbSec.push(i);sfx.pick();toast('Strandkorb gesichert! ('+S.korbSec.length+'/4)');const g=KORBG[i];g.rotation.z=0;box(1.8,.06,.06,'#5a4632',0,1.2,.62,g,false);box(1.8,.06,.06,'#5a4632',0,.6,.62,g,false);
+ if(S.korbSec.length>=4){addMoney(4,'vom Strandkorb-Verleih');pushMsg('papa','papa','Super gemacht! Alle Strandkörbe sind sicher.');if(!S.stormDone){S.stormDone=true;addStory('sturm')}}}
+
+/* ---- Neue Gespräche ---- */
+const BANTER=()=>['Seaside Sisters forever!','Was machen wir als Nächstes?','Ich hab Hunger auf Eis …','Guckt mal, eine Möwe!','Wer zuerst am Strand ist!',S.moved?'Ich riech immer noch ein bisschen nach Fisch, oder?':'Arme Frieda …',NF>.5?'Es ist schon so dunkel …':'Was für ein schöner Tag!'];
+Object.assign(T,{
+ elsa(){if(S.streit&&CUR==='lene')return streitTalk();if(walkOn)return dlg('Elsa','Guck mal, wie Lieselotte mit dem Schwanz wedelt! So süß!');const o=[],inH=curIn===B.hotel;
+  if(!bake&&!cakeReady)o.push({t:'Zusammen Kuchen backen',f:()=>inH?dlg('Elsa','Welchen Kuchen backen wir? Heute wünschen sich die Gäste '+CAKES[waitWish].n+'.',CAKES.map(c=>({t:c.n,f:()=>startBake(c)}))):dlg('Elsa','Dafür müssen wir ins Hotel Silbermöwe – da steht der Ofen!')});
+  if(cakeReady&&!L.carry)o.push({t:'Kuchen zum Servieren nehmen',f:takeCake});
+  if(friedaCheer()&&!has('bild')&&!S.cheer.includes('bild'))o.push({t:'Malst du ein Bild für Frieda?',f:elsaBild});
+  o.push({t:'Was zeichnest du gerade?',f:()=>dlg('Elsa',pick(['Lieselotte mit Sonnenbrille! Schau mal im Redaktionsbus in mein Skizzenbuch.','Den Leuchtturm im Sonnenuntergang.','Ein Kleid für Amba. Sie will es nachnähen!']))},{t:'Als Elsa spielen',f:()=>switchTo('elsa')},{t:'Tschüss'});
+  dlg('Elsa',bake?'Der Kuchen ist im Ofen. Gleich fertig!':cakeReady?'Der Kuchen ist fertig! Bringst du ihn zu den Gästen?':'Hey Schwesterherz! Was machen wir?',o)},
+ amba(){if(walkOn)return dlg('Amba','Lieselotte ist der süßeste Hund der Welt. Ich näh ihr ein Halstuch!');const o=[];
+  if(friedaCheer()&&!has('lavendel')&&!S.cheer.includes('duft'))o.push({t:'Kannst du was für Frieda nähen?',f:makeLavendel});
+  o.push({t:'Näh mir was Neues!',f:sewMenu},{t:'Warum nennen dich alle Modekrabbe?',f:()=>dlg('Amba','Weil ich immer mit Stoff und Schere unterwegs bin – schnipp-schnapp wie eine Krabbe! Und weil ich jeden Tag ein neues Outfit trage.')},{t:'Als Amba spielen',f:()=>switchTo('amba')},{t:'Tschüss'});
+  dlg('Amba','Hi Lene! '+(S.top.d?'Dein Outfit steht dir mega!':'Soll ich dir was Schönes nähen?'),o)},
+ frieda(){
+  if(S.boxes<5)return dlg('Frieda (grummelig)','Ich will hier nicht wohnen! Unser neues Haus steht direkt neben Imkes Fischstand. Riechst du das? Alles stinkt nach Fisch und Krabben!',[{t:'Komm, ich helf dir mit den Kisten',f:()=>dlg('Frieda','Na gut … aber nur, weil du es bist. Die Kisten stehen hinten am Umzugswagen.')},{t:'Ist das Lieselotte?',f:()=>{say(DOG,'Wuff!',2);sfx.bark();dlg('Frieda','Ja, das ist Lieselotte. Sie findet den Fischgeruch natürlich toll. Hunde!')}}]);
+  if(S.einr.length<3)return dlg('Frieda','Die Kisten sind drin. Wenn ich hier schon wohnen MUSS, dann wenigstens mit gemütlichem Zimmer. Bett, Regal, Schmucktisch – hilfst du mir?',[{t:'Na klar!'}]);
+  if(!S.moved){const o=[];
+   if(has('lavendel'))o.push({t:'Ich hab ein Lavendelkissen für dich',f:()=>cheer('lavendel','duft','Ein Lavendelkissen? Oh … das riecht ja himmlisch! Jetzt riecht mein Zimmer nach Blumen statt nach Fisch.')});
+   if(has('bild'))o.push({t:'Elsa hat dir ein Bild gemalt',f:()=>cheer('bild','bild','Elsa hat mich und Lieselotte gemalt? Das häng ich sofort über mein Bett!')});
+   if(has('angebot'))o.push({t:'Imke hat ein Angebot für dich',f:()=>cheer('angebot','imke','Ich darf an Imkes Stand meinen Muschelschmuck verkaufen? Echt jetzt?! Dann hab ich ja meinen eigenen Laden!')});
+   o.push({t:'Was würde dich froh machen?',f:()=>dlg('Frieda',cheerHint())},{t:'Tschüss'});
+   return dlg('Frieda (traurig)','Das Zimmer ist ja schön geworden. Aber es riecht immer noch nach Fisch … Ich will zurück nach Hause.'+(S.cheer.length?'\n\n(Schon ein bisschen besser: '+S.cheer.length+' von 3)':''),o)}
+  const o=[walkOn?{t:'Spaziergang beenden',f:endWalk}:{t:'Mit Lieselotte spazieren gehen',f:startWalk},{t:'Schmuck machen ('+S.shells+' Muscheln)',f:jewelMenu},{t:'Und … Mats?',f:()=>dlg('Frieda','Psssst! Nicht so laut! Er tanzt halt einfach so cool. Aber sag ihm bloß nichts!')},{t:'Als Frieda spielen',f:()=>switchTo('frieda')},{t:'Tschüss'}];
+  if(ADV&&ADV.id==='hund'&&ADV.caught)o.unshift({t:'Hier ist Lieselotte!',f:advHundDone});
+  dlg('Frieda',walkOn?'Na, wie ist der Spaziergang? Lieselotte sieht so glücklich aus!':pick(['Hey! Heute hab ich schon drei Ketten an Imkes Stand verkauft!','Riechst du das? Fisch. Aber weißt du was – inzwischen find ich es fast gemütlich.','Hey Lene! Gehen wir zusammen an den Strand?']),o)},
+ mama(){const o=[];if(S.streit&&CUR==='lene')o.push({t:'Elsa ist sauer auf mich …',f:()=>dlg('Mama','Ach, ihr zwei! Bring ihr doch was Schönes mit – ein Eis oder eine schöne Muschel. Und spätestens beim Abendessen vertragt ihr euch wieder.')});
+  if(dinnerAvail())o.push({t:'Wann gibt es Abendessen?',f:()=>dlg('Mama','Jetzt gleich! Setz dich an unseren Familientisch hinten links.')});
+  o.push({t:'Kann ich helfen?',f:()=>dlg('Mama',cakeReady||L.carry==='cake'?'Ja! Bring den Kuchen zu dem Tisch mit dem roten Schild.':'Back mit Elsa einen Kuchen – heute wünschen sich die Gäste '+CAKES[waitWish].n+'. Du servierst dann.')},{t:'Krieg ich Taschengeld?',f:allowance('mama')},{t:'Wo ist Omi Almi?',f:()=>dlg('Mama','Die versteckt sich bestimmt wieder! In ihrem Haus liegt immer ein Zettel mit einem Hinweis.')},{t:'Tschüss'});
+  dlg('Mama','Hallo, mein Schatz! '+(CUR==='lene'&&S.strub>.6?'Oh, deine Haare sind aber zerstrubbelt!':'Schön, dich zu sehen!'),o)},
+ nora(){if(feed)return dlg('Nora',feed.fed.length?'Super, weiter so! Noch '+(3-feed.fed.length)+' Seehunde haben Hunger.':'Nimm Fische aus dem blauen Eimer am Becken und füttere Kuddel, Smilla und Hein.');
+  if(wattQ)return dlg('Nora','Such weiter! Noch '+(5-wattQ.n)+' Krebse. Und behalt das Wasser im Blick!');
+  dlg('Nora','Moin Lene! Die Heuler hier sind junge Seehunde, die ihre Mama verloren haben. Wir päppeln sie auf.',[{t:'Darf ich beim Füttern helfen?',f:startFeed},{t:'Wattwanderung machen',f:()=>wattOpen()?startWatt():dlg('Nora','Eine Wattwanderung geht nur bei Ebbe! Schau oben auf die Uhr – wenn da „Ebbe“ steht, komm wieder.')},{t:'Was macht eine Tierpflegerin?',f:()=>dlg('Nora','Füttern, wiegen, Becken putzen – und aufpassen, dass alle gesund bleiben. Wenn sie groß genug sind, dürfen sie zurück ins Meer.')},{t:'Tschüss'}])},
+ omi(){if(ADV&&ADV.id==='hut'){if(!ADV.got)return dlg('Omi Almi','Mein Hut! Der Wind hat ihn einfach weggeweht! Such ihn bitte für mich, Schätzchen.');if(hatOn.parent)hatOn.parent.remove(hatOn);addMoney(3,'von Omi Almi');dlg('Omi Almi','Mein Hut! Mein wunderschöner Hut! Und weißt du was? Er stand dir auch ganz fabelhaft. Danke, Schätzchen!');advEnd('omi');setTimeout(()=>fade(()=>omiHide(true)),9000);return}omiTalk()},
+ imke(){const o=[{t:'Ein Krabbenbrötchen, bitte (3 €)',f:()=>{if(S.money<3)return dlg('Imke','Oh, das reicht nicht ganz, min Deern. Komm später wieder!');addMoney(-3,'für ein Krabbenbrötchen');dlg('Imke','Bitte schön – Krabben frisch vom Kutter!');say(L,'Mmmh, lecker!',2)}}];
+  if(friedaCheer()&&!has('angebot')&&!S.cheer.includes('imke'))o.push({t:'Frieda will hier nicht wohnen …',f:()=>{S.items.push('angebot');dlg('Imke','Och, die Lütte! Weil es nach Fisch riecht? Da kann ich nix machen. Aber weißt du was? Frieda macht doch so schönen Muschelschmuck. Den darf sie an meinem Stand verkaufen! Sag ihr das.')}});
+  o.push({t:'Wie fängt man Krabben?',f:()=>dlg('Imke','Mit dem Krabbenkutter und großen Netzen. Und hier an der Küste sagt man zu Nordseekrabben übrigens „Granat“!')},{t:'Tschüss'});
+  dlg('Imke','Moin! Fisch, Krabben, Krabbenbrötchen – alles frisch!'+(S.moved?' Frieda verkauft übrigens super ihren Schmuck bei mir.':''),o)},
+ hinnerk(){dlg('Hinnerk','Moin! Ich bin der Vogelwart hier auf der Möweninsel. Hier brüten Hunderte Vögel!',[{t:'Welche Vögel gibt es hier?',f:()=>dlg('Hinnerk','Silbermöwen, Eiderenten und Austernfischer mit ihrem roten Schnabel. Der Austernfischer ruft ganz laut „kliep, kliep“!')},{t:'Interview für die Inselzeitung',f:()=>{dlg('Hinnerk','Mein Tipp für alle Gäste: Nicht zu nah an die Nester gehen und immer auf den Wegen bleiben. Dann fühlen sich die Vögel wohl.');if(!S.voegel){S.voegel=true;addStory('voegel')}}},{t:'Weißt du was über einen Schatz?',f:()=>dlg('Hinnerk',S.treasure?'Ihr habt ihn gefunden?! Donnerwetter!':'Ein Schatz? Hm … Man erzählt sich von Kapitän Ole Petersen. Der soll hier mal was vergraben haben. Aber das ist bestimmt nur Seemannsgarn!')},{t:'Tschüss'}])},
+ lene(){dlg('Lene',CUR==='elsa'?'Hey Schwesterherz! Was machen wir als Nächstes?':'Hey '+SNAME[CUR]+'! Wollen wir zum Strand?',[{t:'Wieder Lene spielen',f:()=>switchTo('lene')},{t:'Tschüss'}])}});
+
+/* ---- Handy-Erweiterungen ---- */
+const EXV={
+ fotos:()=>['Fotos','<button class="pbtn" data-foto="1">Foto machen</button><p style="font-size:14px;color:#5d7380">Fotos kannst du im Redaktionsbus in deine Artikel einbauen.</p><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">'+S.photos.slice().reverse().map(p=>`<div class="card" style="padding:6px;margin:0"><img src="${esc(p.u)}" alt="" style="width:100%;border-radius:8px;display:block"><p style="font-size:12px;margin-top:4px">${esc(p.c)}</p></div>`).join('')+'</div>'],
+ deko:()=>['Deko-Shop','<p style="margin:0 0 8px;color:#5d7380;font-size:14px">Alles wird sofort in Lenes und Elsas Zimmer geliefert. Du hast '+S.money+' €.</p>'+DEKO.map(d=>`<div class="card"><h4>${d.n} · ${d.p} €</h4>${S.deko.includes(d.id)?'<p>Steht schon im Zimmer.</p>':`<button class="pbtn" data-buy="${d.id}">Kaufen</button>`}</div>`).join('')],
+ figur:()=>['Figur wechseln','<p style="margin:0 0 8px;color:#5d7380;font-size:14px">Spiel eine der Seaside Sisters. Jede kann etwas Besonderes.</p>'+SIS.map(id=>{const w=canSwitch(id);return `<div class="card"><h4>${SNAME[id]}${id===CUR?' (du)':''}</h4><p>${FIGTXT[id]}</p>${id===CUR?'':w?`<p style="color:#c8433b;margin-top:4px">${esc(w)}</p>`:`<button class="pbtn" data-fig="${id}">Als ${SNAME[id]} spielen</button>`}</div>`}).join('')]};
+function phoneExtra(d){if(d.t==='clique'){S.clique=!S.clique;syncClique();renderPhone();toast(S.clique?'Die Seaside Sisters bleiben zusammen!':'Die anderen gehen ihre eigenen Wege.')}
+ else if(d.t==='snd'){S.snd=S.snd===false;sndInit();if(SND.m)SND.m.gain.value=S.snd?.8:0;renderPhone()}
+ else if(d.buy){buyDeko(d.buy);renderPhone()}else if(d.fig){closePhone();switchTo(d.fig)}else if(d.foto){closePhone();setTimeout(takePhoto,250)}}
+
+/* ---- Aufbau ---- */
+function buildExtras(){
+ /* Watt */
+ wattM=flat(new THREE.RingGeometry(78,113,28,2,-WATT_A,WATT_A*2),M('#8f8063',{roughness:.6,metalness:.05}),0,-.39,0);
+ for(let i=0;i<26;i++){const a=(Math.random()*2-1)*WATT_A*.9,r=83+Math.random()*26;const w=add(new THREE.Mesh(new THREE.TorusGeometry(.12,.04,5,10),M('#7a6c52')),scene,Math.cos(a)*r,-.37,Math.sin(a)*r,false);w.rotation.x=-PI/2}
+ for(let i=0;i<12;i++){const a=(Math.random()*2-1)*WATT_A*.85,r=84+Math.random()*24,x=Math.cos(a)*r,z=Math.sin(a)*r,g=new THREE.Group();g.position.set(x,-.35,z);g.rotation.y=Math.random()*6;scene.add(g);
+  const b=sph(.13,'#b5553a',0,.08,0,g,10);b.scale.set(1.3,.45,1);sph(.03,'#111111',-.05,.14,.1,g,6,false);sph(.03,'#111111',.05,.14,.1,g,6,false);const legs=new THREE.Group();g.add(legs);
+  for(const sx of[-1,1])for(let k=0;k<3;k++){const l=box(.14,.02,.02,'#9a4630',sx*.17,.05,-.06+k*.06,legs,false);l.rotation.z=sx*.4}for(const sx of[-1,1])sph(.05,'#c4603f',sx*.12,.08,.15,g,6,false);
+  const c={g,x,z,i,legs,hid:false,t:0};CRABS.push(c);ia(()=>c.g.position,1.6,()=>c.g.visible?'Krebs beobachten':null,()=>crabAct(c))}
+ /* Leuchtturm-Strahl, Sterne, Regen */
+ beam=new THREE.Group();beam.position.set(50,15.1,-40);scene.add(beam);const bm=new THREE.MeshBasicMaterial({color:'#fff3b0',transparent:true,opacity:.16,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,fog:false});
+ for(const s of[1,-1]){const cg=new THREE.ConeGeometry(3.5,45,20,1,true);cg.translate(0,-22.5,0);cg.rotateZ(s*PI/2);beam.add(new THREE.Mesh(cg,bm))}beam.visible=false;
+ {const n=500,a=new Float32Array(n*3);for(let i=0;i<n;i++){const th=Math.random()*PI*2,ph=Math.random()*1.3;a[i*3]=Math.cos(th)*Math.sin(ph)*380;a[i*3+1]=Math.cos(ph)*380+20;a[i*3+2]=Math.sin(th)*Math.sin(ph)*380}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(a,3));stars=new THREE.Points(g,new THREE.PointsMaterial({color:'#ffffff',size:2,sizeAttenuation:false,transparent:true,opacity:0,fog:false}));scene.add(stars)}
+ {const n=900,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=(Math.random()-.5)*60;a[i*3+1]=Math.random()*26;a[i*3+2]=(Math.random()-.5)*60}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(a,3));rain=new THREE.Points(g,new THREE.PointsMaterial({color:'#dce9f2',size:.14,transparent:true,opacity:.8}));rain.frustumCulled=false;rain.visible=false;scene.add(rain)}
+ /* Fischstand */
+ {const x=-17.5,z=29;OCC.push(box(4.4,2.6,.2,'#ffffff',x,1.3,z+1.8));addCol(x,z+1.8,4.4,.2);OCC.push(box(.2,2.6,3.6,'#ffffff',x-2.1,1.3,z));addCol(x-2.1,z,.2,3.6);box(.2,2.6,1.4,'#ffffff',x+2.1,1.3,z-1.1);addCol(x+2.1,z-1.1,.2,1.4);
+  fb(4,1,.7,'#4a90c2',x,z-1.6);box(4.05,.08,.75,'#dfe6ea',x,1.04,z-1.6,null,false);for(let i=0;i<22;i++)sph(.05,pick(['#f08a6a','#f4a07e','#e9785a']),x-1.8+Math.random()*1.6,1.12,z-1.6+(Math.random()-.5)*.5,null,6,false);
+  for(let i=0;i<4;i++){const f=sph(.12,'#aab4bd',x+.5+i*.4,1.13,z-1.6,null,8,false);f.scale.set(.5,.35,1.8)}
+  const aw=box(4.8,.12,4.2,new THREE.MeshStandardMaterial({map:stripes('#ffffff','#2e86c1')}),x,2.75,z);aw.rotation.x=.12;OCC.push(aw);
+  plane(3.2,.6,new THREE.MeshBasicMaterial({map:textTex('Fischstand Imke','#2e86c1','#ffffff')}),x,3.15,z-2.12,PI);
+  for(let i=0;i<7;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.4,8,6),new THREE.MeshBasicMaterial({color:'#9acd32',transparent:true,opacity:.3,depthWrite:false}));scene.add(m);STINK.push({m,t:i/7})}}
+ /* Familientisch im Hotel */
+ fb(2.2,.75,1.2,'#8b5e3c',-8.6,-22.3);FAMSEAT.forEach(s=>chair(s[0],s[1]+(s[2]?.15:-.15)));
+ ia({x:-8.6,z:-20.4},2.2,()=>dinnerAvail()?'Abendessen mit der Familie':null,dinner,()=>2);
+ /* Fähranleger, Fähre */
+ box(19.5,.14,2.8,'#b08a5e',-84.75,.25,0);for(let x=-93;x<=-77;x+=4)for(const sz of[-1.3,1.3])cyl(.12,.12,1.6,'#6b5a45',x,-.4,sz,null,6);
+ cyl(.08,.08,2.4,'#6b5a45',-76.5,1.2,1.7,null,6);plane(2.6,.55,new THREE.MeshBasicMaterial({map:textTex('Fähre zur Möweninsel','#2e86c1','#ffffff',512,108,44)}),-76.5,2.3,1.7,PI/2);
+ box(14.5,.14,2.8,'#b08a5e',-143.75,.25,-30);for(let x=-150;x<=-138;x+=4)for(const sz of[-31.3,-28.7])cyl(.12,.12,1.6,'#6b5a45',x,-.4,sz,null,6);
+ ferryM=new THREE.Group();scene.add(ferryM);box(6.4,1.1,2.7,'#ffffff',0,.05,0,ferryM);box(6.42,.22,2.72,'#2e86c1',0,.45,0,ferryM,false);box(6,.08,2.3,'#c9a476',0,.62,0,ferryM,false);box(1.8,1.3,2,'#ffffff',1.9,1.3,0,ferryM);box(1.82,.5,2.02,M('#a9dcf0',{roughness:.15,metalness:.2}),1.9,1.55,0,ferryM,false);box(1.9,.1,2.1,'#d63a2f',1.9,2,0,ferryM);cyl(.05,.05,1.6,'#888888',2.4,2.8,0,ferryM,6);plane(.6,.4,M('#ff5f57',{side:THREE.DoubleSide}),2.7,3.4,0,PI/2,ferryM);
+ for(const sz of[-1,1])box(4,.05,.05,'#ffffff',-1,1.05,sz*1.1,ferryM,false);for(const sz of[-1,1])plane(1.6,.4,new THREE.MeshBasicMaterial({map:textTex('Möwe II','#ffffff','#2e86c1',256,64,40)}),0,.3,sz*1.37,sz>0?0:PI,ferryM);
+ ferryM.position.set(-98,0,0);
+ ia({x:-93.6,z:0},2,()=>ride?null:'Mit der Fähre zur Möweninsel',()=>startRide('moewe'),()=>1);
+ ia({x:-137.6,z:-30},2,()=>ride?null:'Mit der Fähre zurück zur Insel',()=>startRide('main'),()=>1);
+ /* Möweninsel */
+ {const cx=-175,cz=-30;cyl(28,33,2,'#efd9a6',cx,-1,cz,scene,48,false);flat(new THREE.CircleGeometry(20,48),'#9cc96f',cx,.02,cz);path(-151,-30,-179,-31.6,2);
+  plane(2.8,.6,new THREE.MeshBasicMaterial({map:textTex('Möweninsel – Vogelschutz','#5a6b4a','#ffffff',512,108,40)}),-150,1.9,-28.2,PI/2);cyl(.07,.07,2.2,'#6b5a45',-150,1.1,-28.2,null,6);
+  cyl(.05,.05,1.1,'#555555',-177.4,.55,-37.6,null,6);const sc=cyl(.08,.06,.6,'#333333',-177.4,1.15,-37.8,null,8);sc.rotation.x=-1.2;fb(1.6,.45,.5,'#8b5e3c',-181.4,-37.8);
+  plane(2,1.2,new THREE.MeshBasicMaterial({map:canvasTex(240,150,g=>{g.fillStyle='#fffdf6';g.fillRect(0,0,240,150);g.fillStyle='#5a6b4a';g.font='600 22px Fredoka, sans-serif';g.fillText('Vögel der Insel',16,30);g.font='18px Fredoka, sans-serif';g.fillStyle='#14303d';['Silbermöwe','Austernfischer','Eiderente'].forEach((n,i)=>g.fillText('• '+n,22,64+i*26))})}),-179,1.8,-38.33,0);
+  cyl(.22,.3,3.2,'#6b5a45',cx+8,1.6,cz+9,null,8);CIR.push({x:cx+8,z:cz+9,r:.35});
+  xM=new THREE.Group();xM.position.set(cx+8,.04,cz+12.5);scene.add(xM);for(const r of[.8,-.8]){const b=box(1.4,.04,.16,'#7a4a2a',0,0,0,xM,false);b.rotation.y=r}xM.visible=false;
+  chestM=new THREE.Group();chestM.position.set(cx+8,0,cz+12.5);scene.add(chestM);box(.9,.5,.6,'#7a4a2a',0,.25,0,chestM);const lid=box(.92,.12,.62,'#d4af37',0,.56,-.05,chestM);lid.rotation.x=-.5;for(let i=0;i<6;i++)sph(.06,'#ffd700',-.25+i*.1,.52,0,chestM,6,false);chestM.visible=!!S.treasure;
+  ia({x:cx+8,z:cz+12.5},2,()=>ADV&&ADV.id==='flasche'&&ADV.stage===2?'Hier graben!':null,digTreasure,()=>2);
+  for(let i=0;i<14;i++){const a=(100+Math.random()*90)*PI/180,r=10+Math.random()*12;const G=gullMake();G.g.position.set(cx+Math.cos(a)*r,.3,cz+Math.sin(a)*r);G.g.rotation.y=Math.random()*6;G.wl.scale.setScalar(.6);G.wr.scale.setScalar(.6);cyl(.015,.015,.3,'#f0a030',-.05,-.18,0,G.g,4,false);cyl(.015,.015,.3,'#f0a030',.05,-.18,0,G.g,4,false);G.i=i;scene.add(G.g);MGULLS.push(G)}
+  [[-160,-42],[-190,-20],[-186,-46],[-164,-45]].forEach(([x,z])=>pine(x,z,.9))}
+ /* Abenteuer-Objekte */
+ bottleM=new THREE.Group();scene.add(bottleM);const bt=cyl(.08,.08,.36,M('#3fae6a',{transparent:true,opacity:.75,roughness:.1}),0,0,0,bottleM,10);bt.rotation.z=PI/2;const nk=cyl(.035,.05,.12,M('#3fae6a',{transparent:true,opacity:.75}),.24,0,0,bottleM,8);nk.rotation.z=PI/2;cyl(.03,.03,.06,'#a0724a',.32,0,0,bottleM,6).rotation.z=PI/2;bottleM.visible=false;
+ ia(()=>bottleM.position,1.8,()=>bottleM.visible?'Flaschenpost aufheben':null,pickBottle,()=>2);
+ pupM=sealMake();pupM.g.scale.setScalar(.55);pupM.g.visible=false;pupM.by=.9;scene.add(pupM.g);label(pupM,'Heuler','want',.75,()=>pupM.g.visible,30);
+ ia(()=>pupM.g.position,2.6,()=>pupM.g.visible&&ADV&&ADV.id==='heuler'&&ADV.stage===1?'Heuler am Strand':null,heulerDlg,()=>2);
+ const mkHat=()=>{const h=new THREE.Group();cyl(.3,.3,.02,'#ffd400',0,0,0,h,24);cyl(.15,.17,.13,'#ffd400',0,.07,0,h,18);cyl(.172,.172,.035,'#ffffff',0,.02,0,h,18);return h};
+ hutM=mkHat();scene.add(hutM);hutM.visible=false;hatOn=mkHat();
+ ia(()=>hutM.position,1.8,()=>hutM.visible?'Omis Hut aufheben':null,pickHat,()=>2);
+ ia(()=>DOG.g.position,2.4,()=>ADV&&ADV.id==='hund'&&!ADV.caught?'Lieselotte einfangen':null,catchDog,()=>3);
+ /* Fähigkeiten als andere Figur */
+ ia({x:8.6,z:-23},1.5,()=>CUR==='elsa'&&!bake&&!cakeReady?'Selbst backen':null,()=>dlg('Elsa','Welchen Kuchen backe ich? Die Gäste wünschen sich heute '+CAKES[waitWish].n+'.',CAKES.map(c=>({t:c.n,f:()=>startBake(c)}))),()=>1);
+ ia({x:23.6,z:50.4},1.15,()=>CUR==='elsa'?'Zeichnen':null,()=>{sketchModal(pick(['lene','lieselotte','leuchtturm']));if(friedaCheer()&&!has('bild')&&!S.cheer.includes('bild')){S.items.push('bild');toast('Du hast ein Bild für Frieda gemalt! Bring es ihr.','#ffb3c7')}},()=>1);
+ ia({x:15,z:32.6},1.3,()=>CUR==='amba'?'Selbst nähen':null,()=>dlg('Amba','Was nähe ich?',(friedaCheer()&&!has('lavendel')&&!S.cheer.includes('duft')?[{t:'Lavendelkissen für Frieda',f:makeLavendel}]:[]).concat([{t:'Etwas für Lene',f:sewMenu},{t:'Nichts'}])),()=>1);
+ ia({x:-5,z:32.6},1.3,()=>CUR==='frieda'?'Schmuck basteln':null,jewelMenu,()=>1);
+}
+function extrasPeople(){label(NPC.frieda,'Will hier nicht wohnen','want',2.28,()=>!S.moved&&NPC.frieda!==L,18);label(NPC.elsa,'Elsa ist sauer','want',2.28,()=>!!S.streit&&NPC.elsa!==L,25);
+ placeFrieda();if(S.moved)buildStand();if(S.cheer.includes('bild'))friedaBild();S.deko.forEach(placeDeko);applyGuests();
+ if(S.cur&&S.cur!=='lene'&&NPC[S.cur])switchTo(S.cur,true)}
+
+/* ---- Laufende Updates ---- */
+const SLOTS=[[-1.4,-.4],[1.4,-.4],[-2.6,-1.2],[2.6,-1.2],[-1.2,-2.3],[1.2,-2.3],[0,-3.2]];
+function slotPos(i){const p=L.g.position,ry=L.g.rotation.y,c=Math.cos(ry),sn=Math.sin(ry),sl=SLOTS[i%SLOTS.length];return{x:p.x+sl[0]*c+sl[1]*sn,z:p.z-sl[0]*sn+sl[1]*c}}
+function busyNow(){return dlgOpen||phoneOpen||modalOpen||lessonOn||dinnerOn||!!ride}
+function extrasUpdate(dt){const p=L.g.position;
+ if(ride)rideUpd(dt);else ferryM.position.y=Math.sin(time*1.5)*.08;
+ cliqueT-=dt;if(cliqueT<=0){cliqueT=.5;syncClique();if(TL[waitT])TL[waitT].e.textContent='Wünscht '+CAKES[waitWish].n}
+ if(rain.visible){rain.position.set(p.x,0,p.z);const a=rain.geometry.attributes.position.array,sp=S.wx==='sturm'?28:18,wd=S.wx==='sturm'?7:1;for(let i=0;i<a.length;i+=3){a[i+1]-=sp*dt;a[i]+=wd*dt;if(a[i+1]<0){a[i+1]+=26;a[i]=(Math.random()-.5)*60}}rain.geometry.attributes.position.needsUpdate=true}
+ CRABS.forEach(c=>{if(c.hid){c.t-=dt;if(c.t<=0)c.hid=false}if(c.g.visible){c.g.position.x=c.x+Math.sin(time*1.3+c.i)*.6;c.legs.rotation.z=Math.sin(time*12+c.i)*.2}});
+ STINK.forEach((s,i)=>{s.t=(s.t+dt*.35)%1;s.m.position.set(-17.5+Math.sin(i*2.1+time*.5)*1.4,1.4+s.t*2.6,27.4+Math.cos(i*1.7)*.7);s.m.material.opacity=.3*(1-s.t);s.m.scale.setScalar(.35+s.t*.7)});
+ const ds=Math.hypot(p.x+17.5,p.z-28);if(ds<7&&!stinkTold){stinkTold=true;toast('Puh! Hier riecht es ganz schön nach Fisch!','#9acd32');const f=FOL.find(f=>f.e!==DOG);if(f)say(f.e,'Bäh, Fisch!',2)}else if(ds>14)stinkTold=false;
+ KORBG.forEach((g,i)=>g.rotation.z=S.wx==='sturm'&&!S.korbSec.includes(i)&&sitting!==i?Math.sin(time*7+i)*.07:0);
+ const pr=Math.hypot(p.x,p.z),onW=pr>79.5&&Math.abs(Math.atan2(p.z,p.x))<WATT_A&&!ride;
+ if(onW){const wy=waterY();if(wy>-.47&&tideRising()&&!wattWarn){wattWarn=true;toast('Achtung! Die Flut kommt – schnell zurück an Land!','#ff5f57');if(wattQ)say(NPC.nora,'Die Flut kommt! Zurück!',3)}if(wy>-.395&&!rescuing)rescue()}else wattWarn=false;
+ MGULLS.forEach(G=>{const d=Math.hypot(G.g.position.x-p.x,G.g.position.z-p.z),near=d<4,f=near?Math.sin(time*18+G.i)*.7:0;G.wl.rotation.z=f;G.wr.rotation.z=-f;G.g.position.y=.3+(near?Math.abs(Math.sin(time*6+G.i))*.4:0)});
+ if(CUR==='lene'&&!S.streit&&time>streitNext&&!busyNow()&&sitting<0&&NPC.elsa){if(NPC.elsa.g.position.distanceTo(p)<9)startStreit();else streitNext=time+25}
+ if(!ADV&&time>advNext&&!busyNow()){const a=advAvail();if(a.length)advStart(pick(a));else advNext=time+60}
+ if(ADV&&ADV.id==='hund'){if(!ADV.caught){ADV.bk=(ADV.bk||0)-dt;if(ADV.bk<=0){ADV.bk=2.4;const d=DOG.g.position.distanceTo(p);sfx.bark(Math.max(.05,1-d/70));if(d<25)say(DOG,'Wuff! Wuff!',1.2)}}else if(!dlgOpen&&(CUR==='frieda'||NPC.frieda.g.position.distanceTo(p)<3.2))advHundDone()}
+ if(S.hour>=18.2&&S.hour<19&&S.msgDay.din!==S.day){S.msgDay.din=S.day;pushMsg('mama','mama','Um 19 Uhr gibt es Abendessen im Hotel – Krabbensuppe! Kommt ihr beide?')}
+ if(S.hour>=22&&S.msgDay.bed!==S.day){S.msgDay.bed=S.day;pushMsg('mama','mama','Es ist schon spät! Ab nach Hause ins Bett, ihr zwei.')}
+ if(S.hour>1.5&&S.hour<5&&!busyNow()&&!sleeping){toast('Du bist so müde … du schläfst ein.');sleep()}
+ banterT-=dt;if(banterT<=0){banterT=35+Math.random()*30;const f=FOL.filter(f=>SIS.includes(f.e.id));if(f.length&&!busyNow())say(pick(f).e,pick(BANTER()),3)}
+ sndUpdate(dt)}
+function drawMap(){const s=mc.width,p=L.g.position,onM=Math.hypot(p.x+175,p.z+30)<70,cx=onM?-175:0,cz=onM?-30:0,R=onM?36:(Math.hypot(p.x,p.z)>79?115:86),k=s/2/R;
+ mx.setTransform(1,0,0,1,0,0);mx.fillStyle='#2c8fb3';mx.fillRect(0,0,s,s);mx.setTransform(k,0,0,k,s/2-cx*k,s/2-cz*k);
+ const ci=(x,z,r,c)=>{mx.fillStyle=c;mx.beginPath();mx.arc(x,z,r,0,7);mx.fill()};
+ if(wattOpen()){mx.fillStyle='#8f8063';mx.beginPath();mx.moveTo(0,0);mx.arc(0,0,112,-WATT_A,WATT_A);mx.fill()}
+ ci(0,0,80,'#efd9a6');ci(0,0,62,'#8cc66b');ci(-175,-30,28,'#efd9a6');ci(-175,-30,20,'#9cc96f');
+ mx.fillStyle='#b08a5e';PIERS.forEach(r=>mx.fillRect(r.x1,r.z1,r.x2-r.x1,r.z2-r.z1));mx.fillStyle='#c9a476';mx.fillRect(-32,60,64,3);
+ BD.forEach(b=>{mx.fillStyle=b===curIn?'#ffd447':b.roofC;mx.fillRect(b.x-b.w/2,b.z-b.d/2,b.w,b.d)});mx.fillStyle='#2e86c1';mx.fillRect(-19.7,27.2,4.4,3.6);ci(50,-40,3,'#d63a2f');
+ const mk=(x,z)=>{mx.strokeStyle='#ff1f1f';mx.lineWidth=3/k;mx.beginPath();mx.arc(x,z,6+Math.sin(time*5)*2,0,7);mx.stroke()};
+ if(feed)mk(-46,42);const ap=advMarker();if(ap)mk(ap.x,ap.z);
+ mx.translate(p.x,p.z);mx.rotate(-L.g.rotation.y);mx.scale(1/k,1/k);mx.fillStyle='#ff5f57';mx.strokeStyle='#fff';mx.lineWidth=3;mx.beginPath();mx.moveTo(0,11);mx.lineTo(-7,-7);mx.lineTo(7,-7);mx.closePath();mx.stroke();mx.fill()}
+$('fotoBtn').onclick=takePhoto;
+
+/* ================= Spielschleife ================= */
+const V=new THREE.Vector3();let mapN=0;
+function nearest(){const p=L.g.position;let b=null,bd=1e9;for(const a of IA){const q=typeof a.p==='function'?a.p():a.p;const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<a.r){const lab=a.l();if(!lab)continue;const sc=d-(a.pr?a.pr(lab):0);if(sc<bd){bd=sc;b={a,lab}}}}return b}
+let lastAct='';
+function update(dt){time+=dt;envUpdate(dt);
+ const busy=dlgOpen||phoneOpen||modalOpen||lessonOn||dinnerOn||!!ride;
+ let ix=J.x,iz=J.y;if(K.KeyA||K.ArrowLeft)ix-=1;if(K.KeyD||K.ArrowRight)ix+=1;if(K.KeyW||K.ArrowUp)iz-=1;if(K.KeyS||K.ArrowDown)iz+=1;
+ const im=Math.hypot(ix,iz);if(im>1){ix/=im;iz/=im}if(busy){ix=iz=0}
+ let sp=0;const p=L.g.position;
+ if(Math.hypot(ix,iz)>.12){if(sitting>=0)standUp();if(!L.sit){const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);const mx=fx*(-iz)+rx*ix,mz=fz*(-iz)+rz*ix;const run=(K.ShiftLeft||K.ShiftRight)?1.5:1;sp=6.2*Math.min(1,Math.hypot(ix,iz))*run;const ox=p.x,oz=p.z,ml=Math.hypot(mx,mz)||1;p.x+=mx/ml*sp*dt;p.z+=mz/ml*sp*dt;collide(p,.32);const moved=Math.hypot(p.x-ox,p.z-oz);if(walkOn)walkD+=moved;
+  const tr=Math.atan2(mx,mz);let dr=tr-L.g.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));L.g.rotation.y+=dr*Math.min(1,dt*12)}}
+ if(!L.sit)p.y=floorY(p.x,p.z);
+ L.brush=Math.max(0,L.brush-dt);anim(L,dt,sp);
+ carryM.cake.visible=L.carry==='cake';carryM.box.visible=L.carry==='box';carryM.fish.visible=L.carry==='fish';
+ S.strub=Math.min(1,S.strub+dt*(sp>0?.0032:.0009));if(NPC.lene.spikes){const k=.1+S.strub*1.15;NPC.lene.spikes.children.forEach((c,i)=>{c.scale.setScalar(k*(.7+(i%3)*.2))})}
+ if(iceT>0){iceT-=dt;if(iceT<=0){iceM.visible=false;toast('Lecker – Eis aufgegessen!')}iceScoop.scale.setScalar(Math.max(.4,iceT/45))}
+ /* Gebäude innen? */
+ curIn=null;for(const b of BD)if(b.inside(p)){curIn=b;break}BD.forEach(b=>{b.roof.visible=b!==curIn;const tg=b===curIn?.34:1;b.wg.scale.y+=(tg-b.wg.scale.y)*Math.min(1,dt*8)});
+ /* Kamera */
+ const tpch=curIn?.85:.36,td=curIn?(curIn.bus?8:9.5):8.5;const pitch=Math.min(1.35,Math.max(.1,tpch+pitchAdj));camD+=(td-camD)*Math.min(1,dt*4);curPitch+=(pitch-curPitch)*Math.min(1,dt*4);
+ V.set(Math.sin(yaw)*Math.cos(curPitch),Math.sin(curPitch),Math.cos(yaw)*Math.cos(curPitch));let cd=camD;if(!curIn){RC.set(new THREE.Vector3(p.x,p.y+1.3,p.z),V);RC.far=camD;const hs=RC.intersectObjects(OCC,true);if(hs.length)cd=Math.max(1.6,hs[0].distance-.35)}camEff+=(cd-camEff)*Math.min(1,dt*(cd<camEff?14:3));
+ cam.position.set(p.x+V.x*camEff,p.y+1.3+V.y*camEff,p.z+V.z*camEff);cam.lookAt(p.x,p.y+1.15,p.z);
+ sun.position.set(p.x+25,42,p.z+18);sun.target.position.set(p.x,0,p.z);
+ /* Folgen */
+ if(!lessonOn&&!dinnerOn&&!ride)FOL.forEach((f,i)=>{const P=f.e,q=P.g.position,dx=p.x-q.x,dz=p.z-q.z,d=Math.hypot(dx,dz),stop=1.2+i*.65;let s=0;
+  const sp2=slotPos(i),tx=sp2.x-q.x,tz=sp2.z-q.z,td=Math.hypot(tx,tz);
+  if(d>15){q.set(sp2.x,0,sp2.z)}
+  else if(td>.3){s=Math.min(7.5,td*3+.8);q.x+=tx/td*s*dt;q.z+=tz/td*s*dt;P.g.rotation.y=Math.atan2(tx,tz)}else{let dr=L.g.rotation.y-P.g.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));P.g.rotation.y+=dr*Math.min(1,dt*4)}
+  FOL.forEach(o=>{if(o===f)return;const r=o.e.g.position,ex=q.x-r.x,ez=q.z-r.z,ed=Math.hypot(ex,ez);if(ed<.7&&ed>1e-3){q.x+=ex/ed*(.7-ed)*.5;q.z+=ez/ed*(.7-ed)*.5}});
+  collide(q,.28);q.y=floorY(q.x,q.z);f.sp=s;P.sp=s});
+ /* NPC-Animation */
+ for(const id in NPC){const P=NPC[id];if(P===L)continue;if(id==='mats'&&!FOL.find(f=>f.e===P)){matsUpd(dt);continue}const fl=FOL.find(f=>f.e===P);anim(P,dt,fl?fl.sp:0)}
+ DOG.sp=FOL.find(f=>f.e===DOG)?DOG.sp:0;
+ if(!FOL.find(f=>f.e===DOG)){DOG.wt=(DOG.wt||0)-dt;if(DOG.wt<=0){DOG.wt=2+Math.random()*3;const hh=(ADV&&ADV.id==='hund'&&!ADV.caught)?ADV.pos:DOG.home;DOG.tg={x:hh.x+(Math.random()-.5)*3,z:hh.z+(Math.random()-.5)*3}}const q=DOG.g.position,t=DOG.tg||DOG.home,dx=t.x-q.x,dz=t.z-q.z,d=Math.hypot(dx,dz);if(d>.2){const s=Math.min(2.5,d*2);q.x+=dx/d*s*dt;q.z+=dz/d*s*dt;DOG.g.rotation.y=Math.atan2(dx,dz);DOG.sp=s;collide(q,.25)}else DOG.sp=0}
+ if(DOG.jump>0){DOG.jump-=dt;DOG.g.position.y=Math.sin((.6-DOG.jump)/.6*PI)*.35}else DOG.g.position.y=0;
+ dogAnim(DOG,dt);
+ if(walkOn){DOG.cheer=(DOG.cheer||6)-dt;if(DOG.cheer<=0){DOG.cheer=7+Math.random()*5;say(pick([NPC.elsa,NPC.amba]),pick(['Ohhh, Lieselotte ist sooo süß!','Guck mal, wie sie wedelt!','Darf ich sie mal an die Leine nehmen?','Lieselotte, du bist so flauschig!']),3)}if(walkD>60&&!walkTold){walkTold=true;toast('Lieselotte wird müde. Sprich mit Frieda, um den Spaziergang zu beenden.')}}
+ /* Seehunde, Möwen, Wolken, Wasser */
+ SEALS.forEach((s,i)=>{s.j=Math.max(0,s.j-dt*1.4);s.g.position.y=.45+Math.sin(time*1.5+i*2)*.05+Math.sin((1-s.j)*PI)*(s.j>0?.7:0);s.g.rotation.y+=dt*.2*(i%2?1:-1)});
+ GULLS.forEach(G=>{G.a+=dt*G.v;G.g.position.set(G.c[0]+Math.cos(G.a)*G.r,G.y+Math.sin(time+G.a)*.8,G.c[1]+Math.sin(G.a)*G.r);G.g.rotation.y=Math.atan2(-Math.sin(G.a),Math.cos(G.a));const f=Math.sin(time*6+G.r)*.4;G.wl.rotation.z=f;G.wr.rotation.z=-f});
+ CLOUDS.forEach(c=>{if(c.userData.boat){c.position.y=-.2+Math.sin(time+c.userData.b)*.12;c.rotation.z=Math.sin(time*.8+c.userData.b)*.05}else{c.position.x+=dt*.8;if(c.position.x>160)c.position.x=-160}});
+
+ SHELLS.forEach(s=>{if(!s.on){s.t-=dt;if(s.t<=0){s.on=true;s.m.visible=true}}});
+ /* Kuchen, Hotel */
+ if(bake){bake.t+=dt;if(bake.t>6){cakeReady=bake.c;bake=null;cakeMesh.cake.material=M(cakeReady.c);cakeMesh.visible=true;say(NPC.elsa,'Fertig! Riecht das lecker!',3);if(curIn===B.hotel)toast('Der Kuchen ist fertig! Nimm ihn in der Küche.')}}
+ if(waitT<0){waitCool-=dt;if(waitCool<=0)waitT=Math.floor(Math.random()*3)}
+ /* Anruf */
+ if(!callOn&&time>callT&&!feed&&!busy&&!lessonOn&&sitting<0){callOn=true;$('call').hidden=false;setTimeout(()=>{if(callOn){$('call').hidden=true;callOn=false;callT=time+150}},14000)}
+ extrasUpdate(dt);
+ /* Interaktion */
+ best=busy?null:nearest();const lab=best?best.lab:'';if(lab!==lastAct){lastAct=lab;$('act').hidden=!lab;$('act').textContent=lab}
+ updLabels(dt);if((mapN++)%3===0)drawMap();
+ saveT+=dt;if(saveT>4){saveT=0;saveState();updHUD()}}
+function matsUpd(dt){const P=NPC.mats;if(matsPause>0||dlgOpen&&P.g.position.distanceTo(L.g.position)<4){matsPause=Math.max(0,matsPause-dt);P.body.rotation.z=0;P.legs.forEach(l=>l.p.rotation.z=0);anim(P,dt,0);P.g.position.y=.35;return}
+ matsT+=dt;const c=matsT%7;P.g.position.y=.35;
+ if(c<3){P.body.rotation.z=0;P.legs.forEach(l=>l.p.rotation.z=0);anim(P,dt,3);P.g.rotation.y=P.home.ry+Math.sin(matsT*2.2)*.6;P.arms[0].rotation.x=-1+Math.sin(matsT*7)*.5;P.arms[1].rotation.x=-1-Math.sin(matsT*7)*.5}
+ else{anim(P,dt,0);P.body.rotation.z=PI;P.body.position.y=1.66*P.s;P.legs[0].p.rotation.z=-.7;P.legs[1].p.rotation.z=.7;P.legs.forEach(l=>{l.p.rotation.x=0;l.k.rotation.x=c<5.5?0:.9});P.arms.forEach((a,i)=>{a.rotation.x=-2.9;a.rotation.z=(i?.5:-.5)});if(c<5.5)P.g.rotation.y+=dt*9}}
+function updLabels(dt){const W=innerWidth,H=innerHeight,pp=L.g.position;
+ const place=(l,yy)=>{const o=l.o.g.position;V.set(o.x,o.y+yy,o.z).project(cam);if(V.z>1||Math.abs(V.x)>1.15||Math.abs(V.y)>1.15)return false;l.e.style.transform=`translate(${(V.x+1)/2*W}px,${(1-V.y)/2*H}px) translate(-50%,-100%)`;return true};
+ for(const l of LB){const o=l.o.g.position;const ok=l.o!==L&&(!l.vis||l.vis())&&Math.hypot(o.x-pp.x,o.z-pp.z)<l.max&&place(l,l.o.sit?l.y*(l.o.s||1)-.45:l.y*(l.o.s||1));if(ok!==l.on){l.e.style.display=ok?'block':'none';l.on=ok}}
+ for(const b of BUBS){b.t-=dt;const ok=b.t>0&&place(b,(b.o.by||2.3)+(b.o.sit?-.45:0)+.25);if(ok!==b.on){b.e.style.display=ok?'block':'none';b.on=ok}}}
+const mc=$('map'),mx=mc.getContext('2d');
+function drawMapOld(){const s=mc.width,k=s/2/84;mx.setTransform(1,0,0,1,0,0);mx.fillStyle='#2c8fb3';mx.fillRect(0,0,s,s);mx.translate(s/2,s/2);
+ const ci=(r,c)=>{mx.fillStyle=c;mx.beginPath();mx.arc(0,0,r*k,0,7);mx.fill()};ci(80,'#efd9a6');ci(62,'#8cc66b');
+ mx.fillStyle='#c9a476';mx.fillRect(-32*k,60*k,64*k,3*k);
+ BD.forEach(b=>{mx.fillStyle=b===curIn?'#ffd447':b.roof;mx.fillRect((b.x-b.w/2)*k,(b.z-b.d/2)*k,b.w*k,b.d*k)});
+ mx.fillStyle='#d63a2f';mx.beginPath();mx.arc(50*k,-40*k,3*k,0,7);mx.fill();
+ if(feed){mx.fillStyle='#ff5f57';mx.beginPath();mx.arc(-46*k,42*k,5*k,0,7);mx.fill()}
+ const p=L.g.position;mx.translate(p.x*k,p.z*k);mx.rotate(-L.g.rotation.y);mx.fillStyle='#ff5f57';mx.strokeStyle='#fff';mx.lineWidth=3;mx.beginPath();mx.moveTo(0,11);mx.lineTo(-7,-7);mx.lineTo(7,-7);mx.closePath();mx.stroke();mx.fill()}
+
+let last=performance.now(),orbit=0;
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(started&&L)update(dt);else{orbit+=dt*.06;cam.position.set(Math.sin(orbit)*95,48,Math.cos(orbit)*95);cam.lookAt(0,0,8);if(L){for(const id in NPC){if(NPC[id]===L)continue;if(id==='mats')matsUpd(dt);else anim(NPC[id],dt,0)}GULLS.forEach(G=>{G.a+=dt*G.v;G.g.position.set(G.c[0]+Math.cos(G.a)*G.r,G.y,G.c[1]+Math.sin(G.a)*G.r);G.g.rotation.y=Math.atan2(-Math.sin(G.a),Math.cos(G.a))})}}
+ R.render(scene,cam);if(photoReq){photoReq=false;capturePhoto()}}
+
+function startGame(){started=true;sndInit();$('start').hidden=true;['top','map','joy','btns'].forEach(i=>$(i).hidden=false);yaw=0;updHUD();
+ if(!hadSave)setTimeout(()=>dlg('Willkommen auf der Insel!','Du bist Lene. Du wohnst mit deiner Zwillingsschwester Elsa und euren Eltern auf dieser Insel. Heute zieht eure Freundin Frieda auf die Insel – direkt neben Imkes Fischstand. Aber sie will gar nicht hier wohnen! Hilf ihr und muntere sie auf.\n\nDie Seaside Sisters sind fast immer zusammen: Elsa und Amba laufen mit dir mit.\n\nTipp: Auf deinem Handy findest du Chats, Aufgaben und eine Karte.',[{t:'Los geht\'s!',f:()=>say(L,'Moin! Auf geht\'s!',2.5)}]),400);
+ else toast('Willkommen zurück, Lene!')}
+async function boot(d){loadState(d);
+ try{await Promise.race([document.fonts.load('600 40px Fredoka'),new Promise(r=>setTimeout(r,1500))])}catch(e){}
+ build();requestAnimationFrame(loop);
+ $('load').hidden=true;$('goBtns').hidden=false;$('goBtn').textContent=hadSave?'Weiterspielen':'Los geht\'s!';$('newBtn').hidden=!hadSave;
+ $('goBtn').onclick=startGame;$('newBtn').onclick=()=>{try{localStorage.removeItem('seasideSisters1')}catch(e){}S=null;location.reload()};
+ addEventListener('visibilitychange',()=>{if(document.hidden)saveState()})}
+boot({});
+}
+</script>
+</body>
+</html>
